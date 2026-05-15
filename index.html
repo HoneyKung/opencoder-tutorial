@@ -1,0 +1,1891 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OpenCoder-1.5B Deep Dive Tutorial</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation"></script>
+</head>
+
+<body>
+
+  <!-- PROGRESS BAR -->
+  <div class="progress-bar-container">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <div class="logo">📘 OpenCoder Tutorial</div>
+    <div class="nav-links">
+      <a href="#sec1">Paper</a>
+      <a href="#sec2">คำศัพท์</a>
+      <a href="#sec3">Environment</a>
+      <a href="#sec4">โค้ด</a>
+      <a href="#sec5">Pipeline</a>
+      <a href="#sec6">ผลทดสอบ</a>
+      <a href="#sec7">วิเคราะห์</a>
+      <a href="#sec8">สรุป</a>
+      <a href="#sec9">Quiz</a>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <header class="hero">
+    <h1>OpenCoder-1.5B-Instruct<br>Deep Dive Tutorial</h1>
+    <p class="subtitle">สื่อการเรียนรู้ฉบับละเอียด — จาก Paper สู่ Code สู่ผลลัพธ์ — เข้าใจทุกจุดจนอธิบายได้อย่างมั่นใจ
+    </p>
+    <div class="hero-badges">
+      <span class="badge blue">📄 ACL 2025 (CORE A*)</span>
+      <span class="badge green">🧠 1.5B Parameters</span>
+      <span class="badge purple">✅ 86.7% pass@1</span>
+    </div>
+  </header>
+
+  <!-- ============ SECTION 1: PAPER ============ -->
+  <section class="section fade-in" id="sec1">
+    <div class="section-header">
+      <div class="section-number">Section 01</div>
+      <h2 class="section-title">📄 ภาพรวมงานวิจัย (Paper Overview)</h2>
+      <p class="section-desc">ทำความเข้าใจ Paper "OpenCoder: The Open Cookbook for Top-Tier Code LLMs"</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">📋</span> ข้อมูลงานวิจัย</div>
+      <table class="data-table">
+        <tr>
+          <td style="font-weight:600;color:var(--accent-cyan);width:180px">ชื่อ Paper</td>
+          <td>OpenCoder: The Open Cookbook for Top-Tier Code Large Language Models</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600;color:var(--accent-cyan)">ผู้แต่ง</td>
+          <td>Siming Huang, Tianhao Cheng, Jason Klein Liu et al. (18 คน)</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600;color:var(--accent-cyan)">ตีพิมพ์ที่</td>
+          <td>ACL 2025 — Annual Meeting of the Association for Computational Linguistics<br><em>ระดับ: CORE Rank A*
+              (ระดับสูงสุดของ conference ด้าน NLP)</em></td>
+        </tr>
+        <tr>
+          <td style="font-weight:600;color:var(--accent-cyan)">Links</td>
+          <td>
+            <a href="https://arxiv.org/abs/2411.04905" style="color:var(--accent-blue)" target="_blank">📄 Paper</a> ·
+            <a href="https://github.com/OpenCoder-llm/OpenCoder-llm" style="color:var(--accent-blue)" target="_blank">💻
+              GitHub</a> ·
+            <a href="https://huggingface.co/infly/OpenCoder-1.5B-Instruct" style="color:var(--accent-blue)"
+              target="_blank">🤗 Model</a>
+          </td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">🎯</span> ปัญหาที่งานวิจัยแก้ (Research Problem)</div>
+
+      <div
+        style="background:rgba(59,130,246,0.08);border-left:3px solid var(--accent-blue);padding:1.2rem;border-radius:8px;margin-bottom:1.5rem">
+        <strong style="color:var(--accent-blue);font-size:1rem">🍰 เปรียบเทียบง่ายๆ: LLM เหมือนเค้ก</strong>
+        <p style="color:var(--text-secondary);margin-top:0.5rem;font-size:0.9rem">
+          การสร้าง AI โมเดลเหมือนการทำเค้ก — มีหลายขั้นตอน: เลือกวัตถุดิบ, ล้างทำความสะอาด, ผสม, อบ, ตกแต่ง
+          <br>ปัญหาคือ บริษัทส่วนใหญ่ <strong style="color:var(--accent-orange)">ให้แค่เค้กที่ทำเสร็จแล้ว</strong>
+          (model weights) แต่ <strong style="color:var(--accent-red)">ไม่ยอมให้สูตร</strong>
+        </p>
+      </div>
+
+      <p style="color:var(--text-secondary);margin-bottom:1rem"><strong style="color:var(--accent-orange)">Model Weights
+          คืออะไร?</strong> — คือ "ตัวเลข" หลายพันล้านตัวที่โมเดลเรียนรู้มาระหว่าง training เหมือนเค้กที่ทำเสร็จแล้ว
+        ดาวน์โหลดมาก็ใช้งานได้ทันที แต่คุณ <u>ทำเค้กตัวนี้เองไม่ได้</u> เพราะไม่รู้สูตร</p>
+
+      <p style="color:var(--text-secondary);margin-bottom:1rem">Code LLM ส่วนใหญ่ในตลาด (เช่น GPT-4, Claude) ปล่อยแค่
+        model weights แต่ <strong style="color:var(--accent-red)">ซ่อน</strong> ส่วนที่สำคัญกว่า:</p>
+
+      <div class="term-grid">
+        <div class="term-card open">
+          <div class="term-en">❌ Data Pipeline (ขั้นตอนเตรียมข้อมูล)</div>
+          <div class="term-th">ไม่บอกว่าใช้ข้อมูลอะไร ทำความสะอาดอย่างไร</div>
+          <div class="term-desc">เหมือนไม่บอกว่าซื้อแป้งยี่ห้อไหน ไข่จากที่ไหน ล้างผลไม้ยังไง — ถ้าไม่รู้
+            คุณจะหาวัตถุดิบเดียวกันมาทำเองไม่ได้</div>
+        </div>
+        <div class="term-card open">
+          <div class="term-en">❌ Training Protocol (วิธีการฝึกสอน)</div>
+          <div class="term-th">ไม่บอกว่า train อย่างไร ใช้ hyperparameter อะไร</div>
+          <div class="term-desc">เหมือนไม่บอกว่าอบกี่องศา กี่นาที ผสมนานแค่ไหน — ถ้าไม่รู้ แม้มีวัตถุดิบเหมือนกัน
+            ก็อบไม่สำเร็จ</div>
+        </div>
+        <div class="term-card open">
+          <div class="term-en">❌ Ablation Studies (บันทึกการทดลอง)</div>
+          <div class="term-th">ไม่บอกว่าทดลองอะไรมาบ้าง อะไรช่วยได้/ไม่ช่วย</div>
+          <div class="term-desc">เหมือนไม่บอกว่าเคยลองใส่ช็อกโกแลต → อร่อยขึ้น 10%, ลองตัดน้ำตาล → แย่ลง 20% —
+            ถ้าไม่รู้ต้องเสียเวลาลองผิดลองถูกเอง</div>
+        </div>
+      </div>
+
+      <div
+        style="background:rgba(16,185,129,0.08);border-left:3px solid var(--accent-green);padding:1.2rem;border-radius:8px;margin-top:1.5rem">
+        <strong style="color:var(--accent-green);font-size:1rem">✅ OpenCoder แก้ปัญหานี้ — เปิดเผยทุกอย่าง เป็น "Open
+          Cookbook" (ตำราสูตรเปิด)</strong>
+        <ul style="color:var(--text-secondary);font-size:0.9rem;margin-top:0.5rem;padding-left:1.2rem;line-height:2">
+          <li>✅ <strong>Model Weights</strong> — เค้กสำเร็จรูป (ดาวน์โหลดใช้ได้เลย)</li>
+          <li>✅ <strong>RefineCode Dataset</strong> — วัตถุดิบ 960 พันล้าน tokens จาก 607 ภาษา</li>
+          <li>✅ <strong>Data Cleaning Pipeline</strong> — สูตรล้างวัตถุดิบ (กรองโค้ดซ้ำ, ลบไฟล์คุณภาพต่ำ)</li>
+          <li>✅ <strong>Training Hyperparameters</strong> — อุณหภูมิเตาอบ + เวลาอบ + ขั้นตอนทุกอย่าง</li>
+          <li>✅ <strong>Ablation Studies</strong> — บันทึกการทดลองว่าอะไรช่วย/ไม่ช่วย</li>
+          <li>✅ <strong>Intermediate Checkpoints</strong> — ภาพถ่ายเค้กระหว่างอบทุก 10 นาที</li>
+        </ul>
+        <p style="color:var(--accent-green);font-size:0.9rem;margin-top:0.5rem;font-weight:600">
+          ทำให้นักวิจัยคนอื่นสามารถ ทำซ้ำ (reproduce), ปรับปรุง, และต่อยอดได้จริง — นี่คือคุณค่าหลักของ Paper นี้</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">🔑</span> 3 Key Ingredients (สูตรลับ 3 ข้อที่ Paper ค้นพบ)</div>
+      <p style="color:var(--text-secondary);margin-bottom:1rem">Paper นี้ค้นพบว่า 3 สิ่งนี้คือหัวใจสำคัญที่ทำให้ Code
+        LLM ดี — คลิกแต่ละข้อเพื่อดูรายละเอียด:</p>
+      <div class="accordion-item open">
+        <div class="accordion-header">1️⃣ Heuristic Rules สำหรับ Data Cleaning + Deduplication <span
+            class="arrow">▼</span></div>
+        <div class="accordion-body">
+          <p style="color:var(--text-secondary)"><strong style="color:var(--accent-cyan)">Heuristic Rules</strong> =
+            กฎที่มนุษย์ออกแบบขึ้นมาเอง (ไม่ใช่ AI เรียนรู้เอง) เพื่อกรองข้อมูลคุณภาพต่ำออก</p>
+          <p style="color:var(--text-secondary);margin-top:0.5rem"><strong style="color:var(--accent-cyan)">Data
+              Cleaning</strong> = ทำความสะอาดข้อมูล &nbsp; | &nbsp; <strong
+              style="color:var(--accent-cyan)">Deduplication</strong> = ลบข้อมูลซ้ำ</p>
+          <p style="color:var(--text-secondary);margin-top:0.8rem">ตัวอย่างกฎที่ใช้:</p>
+          <ul style="color:var(--text-secondary);padding-left:1.2rem;font-size:0.9rem;line-height:1.8">
+            <li>🗑️ ลบไฟล์ที่มี <strong>comment มากกว่า 50%</strong> ของบรรทัดทั้งหมด (น่าจะเป็นไฟล์ tutorial
+              ไม่ใช่โค้ดจริง)</li>
+            <li>🗑️ ลบไฟล์ที่ <strong>สั้นเกินไป</strong> (ไม่มีข้อมูลที่มีคุณค่าพอ)</li>
+            <li>🔄 ลบโค้ดที่ <strong>ซ้ำกัน</strong> ด้วยเทคนิค MinHash (ป้องกันโมเดลจำแค่โค้ดซ้ำๆ)</li>
+            <li>🗑️ ลบไฟล์ที่เป็น <strong>auto-generated code</strong> (โค้ดที่เครื่องสร้าง ไม่ใช่คนเขียน)</li>
+          </ul>
+          <p style="color:var(--accent-green);margin-top:0.8rem;font-weight:600">ผลลัพธ์: ได้ชุดข้อมูล RefineCode ขนาด
+            960 พันล้าน tokens จาก 607 ภาษาโปรแกรม</p>
+        </div>
+      </div>
+      <div class="accordion-item">
+        <div class="accordion-header">2️⃣ Recall ข้อมูลเว็บที่เกี่ยวกับโค้ด <span class="arrow">▼</span></div>
+        <div class="accordion-body">
+          <p style="color:var(--text-secondary)"><strong style="color:var(--accent-cyan)">Recall</strong> =
+            การค้นหาข้อมูลที่เกี่ยวข้องกลับมาเพิ่ม</p>
+          <p style="color:var(--text-secondary);margin-top:0.5rem">ขั้นตอน:</p>
+          <ol style="color:var(--text-secondary);padding-left:1.2rem;font-size:0.9rem;line-height:1.8">
+            <li>เอาโค้ดจาก <strong>StackOverflow</strong> มาเป็น "ตัวอย่าง" (Code Seed) ว่าข้อความแบบไหนเกี่ยวกับโค้ด
+            </li>
+            <li>ใช้ตัวอย่างนี้ฝึก <strong>FastText Classifier</strong> (AI ตัวเล็กที่จำแนกข้อความเร็วมาก) ให้แยกได้ว่า
+              "ข้อความนี้เกี่ยวกับโค้ดหรือเปล่า?"</li>
+            <li>นำ Classifier ไปกวาดข้อมูลจาก <strong>Common Crawl</strong> (สำเนาเว็บทั้งอินเทอร์เน็ต)
+              เพื่อดึงเฉพาะหน้าเว็บที่พูดถึงการเขียนโค้ดออกมา</li>
+          </ol>
+          <p style="color:var(--accent-green);margin-top:0.8rem;font-weight:600">ผลลัพธ์:
+            ได้ข้อมูลเว็บที่เกี่ยวกับโค้ดเพิ่มขึ้นอีกมาก → โมเดลเข้าใจ "ภาษาที่คนใช้พูดถึงโค้ด" ดีขึ้น</p>
+        </div>
+      </div>
+      <div class="accordion-item">
+        <div class="accordion-header">3️⃣ Synthetic Data สำหรับ Annealing + SFT <span class="arrow">▼</span></div>
+        <div class="accordion-body">
+          <p style="color:var(--text-secondary)"><strong style="color:var(--accent-cyan)">Synthetic Data</strong> =
+            ข้อมูลที่สร้างขึ้นมา (ไม่ได้เก็บจากธรรมชาติ) เช่น ใช้ AI ตัวใหญ่สร้างคู่ คำถาม-คำตอบ ที่มีคุณภาพสูง</p>
+          <p style="color:var(--text-secondary);margin-top:0.5rem"><strong
+              style="color:var(--accent-cyan)">Annealing</strong> = เทคนิคลด learning rate ช่วงท้ายของ training
+            เหมือนค่อยๆ ลดไฟเตาอบ ให้เค้กสุกสม่ำเสมอ</p>
+          <p style="color:var(--text-secondary);margin-top:0.5rem"><strong style="color:var(--accent-cyan)">SFT
+              (Supervised Fine-Tuning)</strong> = ฝึกต่อด้วยคู่ "คำถาม→คำตอบ" ที่มนุษย์ตรวจสอบแล้ว
+            เพื่อสอนให้โมเดลตอบตามคำสั่ง (instruction-following) ได้ เช่น:</p>
+          <div
+            style="background:#0d1117;border-radius:8px;padding:0.8rem;margin-top:0.5rem;font-family:'JetBrains Mono',monospace;font-size:0.8rem;color:#c9d1d9">
+            User: "เขียนฟังก์ชันหาผลรวมเลขคู่"<br>
+            Assistant: "def sum_even(nums): return sum(n for n in nums if n%2==0)"
+          </div>
+          <p style="color:var(--accent-green);margin-top:0.8rem;font-weight:600">ผลลัพธ์: SFT corpus 4.5 ล้านตัวอย่าง →
+            โมเดลตอบคำถามแบบ chat ได้ดี (เวอร์ชัน "-Instruct")</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">🏗️</span> Model Architecture — OpenCoder-1.5B vs 8B</div>
+      <p style="color:var(--text-secondary);margin-bottom:1rem"><strong
+          style="color:var(--accent-cyan)">Architecture</strong> = "โครงสร้าง" ของโมเดล คือตัวเลขที่กำหนดว่าโมเดลมี
+        "สมอง" ขนาดเท่าไร — ตารางด้านล่างเปรียบเทียบ 2 ขนาดที่มี โดยเราเลือกเวอร์ชัน 1.5B เพราะ <strong>รันได้บน GPU
+          ของเรา</strong> (RTX 4050, VRAM 6.4GB)</p>
+      <table class="data-table">
+        <tr>
+          <th>Parameter</th>
+          <th>1.5B (ที่ใช้ทดสอบ)</th>
+          <th>8B</th>
+          <th>อธิบาย</th>
+        </tr>
+        <tr>
+          <td>Parameters</td>
+          <td style="color:var(--accent-green);font-weight:600">1.5 พันล้าน</td>
+          <td>8 พันล้าน</td>
+          <td>จำนวน "ตัวแปร" ทั้งหมดที่โมเดลเรียนรู้มา — เหมือน "เซลล์สมอง" ยิ่งมาก ยิ่งจำ pattern ได้เยอะ แต่กิน VRAM
+            มากขึ้นด้วย</td>
+        </tr>
+        <tr>
+          <td>Layers</td>
+          <td>24</td>
+          <td>32</td>
+          <td>จำนวนชั้นของ Transformer — เหมือนชั้นเรียน 24 ห้อง ที่แต่ละชั้นเรียนรู้ feature ที่ซับซ้อนขึ้นเรื่อยๆ
+            (ชั้นแรกเรียนรู้คำ ชั้นกลางเรียนรู้ syntax ชั้นท้ายเรียนรู้ logic)</td>
+        </tr>
+        <tr>
+          <td>Model Dim</td>
+          <td>2240</td>
+          <td>4096</td>
+          <td>ขนาด "กล่องตัวเลข" ที่ใช้แทน token แต่ละตัว — เหมือนอธิบายคนด้วยตัวเลข 2240 มิติ
+            ยิ่งมิติมากยิ่งเก็บรายละเอียดได้มาก</td>
+        </tr>
+        <tr>
+          <td>Attention Heads</td>
+          <td>14</td>
+          <td>32</td>
+          <td>จำนวน "สายตา" ที่โมเดลมองข้อมูลพร้อมกัน — เหมือนมี 14 คนอ่านโค้ดพร้อมกัน แต่ละคนจับจุดต่างกัน (คนนึงดู
+            syntax, อีกคนดู logic, อีกคนดู variable names)</td>
+        </tr>
+        <tr>
+          <td>Context Window</td>
+          <td>4096 tokens</td>
+          <td>8192 tokens</td>
+          <td>"ความจำระยะสั้น" ของโมเดล — prompt + คำตอบ รวมกันต้องไม่เกินจำนวนนี้ ถ้า prompt ยาว 500 tokens
+            โมเดลจะสร้างคำตอบได้อีก 3596 tokens ก่อนจะ "ลืม" ส่วนแรก</td>
+        </tr>
+        <tr>
+          <td>Key / Value Heads</td>
+          <td>14</td>
+          <td>8</td>
+          <td>จำนวน head สำหรับ Key และ Value ใน <strong style="color:var(--accent-cyan)">Grouped Query Attention
+              (GQA)</strong> — เทคนิคที่ลดการคำนวณโดยให้หลาย Query heads แชร์ Key/Value heads เดียวกัน ช่วยให้ inference
+            เร็วขึ้น</td>
+        </tr>
+        <tr>
+          <td>Vocab Size</td>
+          <td colspan="2">96,640</td>
+          <td>จำนวน "คำศัพท์" ที่ tokenizer รู้จัก — ยิ่งมากยิ่งแทนคำ/โค้ดได้ครบ แต่กินหน่วยความจำมากขึ้น</td>
+        </tr>
+        <tr>
+          <td>Positional Embedding</td>
+          <td>RoPE (θ=10,000)</td>
+          <td>RoPE (θ=500,000)</td>
+          <td><strong style="color:var(--accent-cyan)">RoPE (Rotary Position Embedding)</strong> = วิธีบอกโมเดลว่า token
+            อยู่ตำแหน่งไหน — θ ยิ่งสูง ยิ่งรองรับ context ยาวได้ดี (8B รองรับ 8192 tokens จึงใช้ θ สูงกว่า)</td>
+        </tr>
+        <tr>
+          <td>Activation</td>
+          <td colspan="2">SwiGLU</td>
+          <td><strong style="color:var(--accent-cyan)">SwiGLU</strong> = ฟังก์ชันกระตุ้น (Activation Function) ที่ดีกว่า
+            ReLU — ทำหน้าที่ตัดสินว่า neuron แต่ละตัวจะ "เปิด" หรือ "ปิด" ใช้ใน LLM ยุคใหม่ทั้งหมด เช่น LLaMA, Mistral
+          </td>
+        </tr>
+        <tr>
+          <td>VRAM ที่ใช้</td>
+          <td style="color:var(--accent-green)">~3 GB (FP16)</td>
+          <td>~16 GB</td>
+          <td><strong style="color:var(--accent-cyan)">VRAM (Video RAM)</strong> = หน่วยความจำบน GPU — RTX 4050 มี 6.4GB
+            เลือก 1.5B (ใช้ 3GB) พอดี ส่วน 8B ต้องใช้ 16GB (GPU ระดับ RTX 4090 ขึ้นไป)</td>
+        </tr>
+      </table>
+      <div
+        style="background:rgba(245,158,11,0.08);border-left:3px solid var(--accent-orange);padding:1rem;border-radius:8px;margin-top:1rem">
+        <strong style="color:var(--accent-orange)">⚠️ ทำไมเลือก 1.5B ไม่ใช่ 8B?</strong>
+        <p style="color:var(--text-secondary);font-size:0.9rem;margin-top:0.3rem">OpenCoder-8B
+          มีขนาดใหญ่กว่าอย่างเห็นได้ชัด (32 layers, Model Dimension 4096, Context Window 8192 tokens) ทำให้รับ prompt
+          ได้ยาวกว่าและเข้าใจ logic ซับซ้อนกว่า แต่ต้องใช้ VRAM มากกว่า 16GB — เราเลือกเวอร์ชัน 1.5B
+          เพราะมีขนาดเล็กพอที่จะรันได้บน GPU RTX 4050 (VRAM 6.4GB) ด้วย Half-Precision Floating Point (FP16) โดยใช้ VRAM
+          เพียงประมาณ 3 GB</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">📊</span> Data Processing Pipeline ของ RefineCode (Figure 2 จาก Paper)
+      </div>
+      <p style="color:var(--text-secondary);margin-bottom:1rem"><strong
+          style="color:var(--accent-cyan)">RefineCode</strong> = ชุดข้อมูลหลักที่ใช้ train OpenCoder มีขนาด <strong>960
+          พันล้าน tokens</strong> จาก <strong>607 ภาษาโปรแกรม</strong> — สร้างจาก 2 เส้นทางรวมกัน:</p>
+
+      <div
+        style="background:rgba(59,130,246,0.08);border-left:3px solid var(--accent-blue);padding:1.2rem;border-radius:8px;margin-bottom:1rem">
+        <strong style="color:var(--accent-blue)">(a) Processing Pipeline of Raw Code Data — เส้นทางที่ 1:
+          กรองโค้ดดิบ</strong>
+        <div class="pipeline" style="margin-top:0.8rem">
+          <div class="pipeline-step">
+            <div class="step-name">📥 Raw Code</div>
+            <div class="step-desc">โค้ดดิบจาก GitHub</div>
+          </div>
+          <div class="pipeline-arrow">→</div>
+          <div class="pipeline-step">
+            <div class="step-name">🧹 Preprocessing</div>
+            <div class="step-desc">ทำความสะอาด</div>
+          </div>
+          <div class="pipeline-arrow">→</div>
+          <div class="pipeline-step">
+            <div class="step-name">🔄 Deduplication</div>
+            <div class="step-desc">ลบโค้ดซ้ำ</div>
+          </div>
+          <div class="pipeline-arrow">→</div>
+          <div class="pipeline-step">
+            <div class="step-name">🔀 Transformation</div>
+            <div class="step-desc">แปลงรูปแบบ</div>
+          </div>
+          <div class="pipeline-arrow">→</div>
+          <div class="pipeline-step">
+            <div class="step-name">🔍 Filtering</div>
+            <div class="step-desc">กรองคุณภาพ</div>
+          </div>
+          <div class="pipeline-arrow">→</div>
+          <div class="pipeline-step">
+            <div class="step-name">📦 Code Corpus</div>
+            <div class="step-desc">ชุดข้อมูลโค้ด</div>
+          </div>
+        </div>
+        <ul style="color:var(--text-secondary);font-size:0.85rem;margin-top:0.8rem;padding-left:1.2rem;line-height:1.7">
+          <li><strong>Preprocessing</strong> = ลบ comment เยอะเกิน, ลบไฟล์สั้นเกินไป, ลบ auto-generated code</li>
+          <li><strong>Deduplication</strong> = ลบโค้ดซ้ำด้วย MinHash (ป้องกันโมเดลจำแค่โค้ดซ้ำๆ)</li>
+          <li><strong>Transformation</strong> = แปลง format ให้เป็นมาตรฐาน (เช่น normalize whitespace)</li>
+          <li><strong>Filtering</strong> = กรองด้วย heuristic rules (กฎที่มนุษย์ออกแบบ)</li>
+          <li><strong>Data Sampling</strong> = สุ่มตัวอย่างเพื่อให้สัดส่วนภาษาโปรแกรมสมดุล</li>
+        </ul>
+      </div>
+
+      <div
+        style="background:rgba(168,85,247,0.08);border-left:3px solid var(--accent-purple);padding:1.2rem;border-radius:8px">
+        <strong style="color:var(--accent-purple)">(b) Processing Pipeline of Code-related Web Data — เส้นทางที่ 2:
+          ดึงข้อมูลเว็บเกี่ยวกับโค้ด</strong>
+        <div class="pipeline" style="margin-top:0.8rem">
+          <div class="pipeline-step">
+            <div class="step-name">🌱 Code Seed</div>
+            <div class="step-desc">StackOverflow</div>
+          </div>
+          <div class="pipeline-arrow">→</div>
+          <div class="pipeline-step">
+            <div class="step-name">🤖 FastText</div>
+            <div class="step-desc">ฝึก Classifier</div>
+          </div>
+          <div class="pipeline-arrow">→</div>
+          <div class="pipeline-step">
+            <div class="step-name">🌐 Common Crawl</div>
+            <div class="step-desc">Recall เว็บโค้ด</div>
+          </div>
+          <div class="pipeline-arrow">→</div>
+          <div class="pipeline-step">
+            <div class="step-name">📦 Web Corpus</div>
+            <div class="step-desc">ข้อมูลเว็บเกี่ยวกับโค้ด</div>
+          </div>
+        </div>
+        <ul style="color:var(--text-secondary);font-size:0.85rem;margin-top:0.8rem;padding-left:1.2rem;line-height:1.7">
+          <li><strong>Code Seed</strong> = ตัวอย่างข้อความเกี่ยวกับโค้ดจาก StackOverflow (Positive) + ข้อความไม่เกี่ยว
+            เช่นข่าว (Negative)</li>
+          <li><strong>FastText Classifier</strong> = AI ตัวเล็กที่ฝึกให้แยกได้ว่า "ข้อความนี้เกี่ยวกับโค้ดไหม?"</li>
+          <li><strong>Common Crawl</strong> = สำเนาเว็บทั้งอินเทอร์เน็ต — นำ Classifier
+            ไปกวาดเพื่อดึงเฉพาะหน้าเว็บเกี่ยวกับโค้ด</li>
+          <li><strong>Url Annotation</strong> = ทำเครื่องหมาย URL ที่เป็นเว็บเกี่ยวกับ programming domain</li>
+        </ul>
+      </div>
+      <p style="color:var(--accent-green);margin-top:1rem;font-weight:600">
+        กระบวนการทั้งสองเส้นทางรวมกันทำให้ได้ชุดข้อมูล RefineCode ขนาด 960 พันล้าน tokens จาก 607 ภาษาโปรแกรม
+        ซึ่งเป็นชุดข้อมูลหลักที่ใช้ฝึกสอนโมเดล OpenCoder</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">🏆</span> ผลลัพธ์ของ Paper — เปรียบเทียบกับ Benchmark มาตรฐาน</div>
+      <p style="color:var(--text-secondary);margin-bottom:1rem">ผลลัพธ์คือ OpenCoder ทั้ง 1.5B และ 8B ทำคะแนนได้
+        <strong>เทียบเท่าหรือสูงกว่า</strong> โมเดล open-source อื่นในขนาดเดียวกัน บน benchmark มาตรฐาน:
+      </p>
+      <table class="data-table">
+        <tr>
+          <th>Benchmark</th>
+          <th>วัดอะไร</th>
+          <th>อธิบาย</th>
+        </tr>
+        <tr>
+          <td style="color:var(--accent-cyan);font-weight:600">HumanEval</td>
+          <td>สร้าง Python function</td>
+          <td>ชุดทดสอบ 164 โจทย์ Python จาก OpenAI — ให้ docstring แล้วให้โมเดลเขียนโค้ดให้ผ่าน test case</td>
+        </tr>
+        <tr>
+          <td style="color:var(--accent-cyan);font-weight:600">MBPP</td>
+          <td>Python พื้นฐาน</td>
+          <td>Mostly Basic Python Problems — 974 โจทย์ Python ระดับง่าย-กลาง ใช้วัดความเข้าใจพื้นฐาน</td>
+        </tr>
+        <tr>
+          <td style="color:var(--accent-cyan);font-weight:600">LiveCodeBench</td>
+          <td>โจทย์ใหม่ล่าสุด</td>
+          <td>โจทย์ที่อัปเดตเรื่อยๆ จาก competitive programming — ป้องกันปัญหา data contamination (โมเดลเคยเห็นโจทย์ตอน
+            train)</td>
+        </tr>
+        <tr>
+          <td style="color:var(--accent-cyan);font-weight:600">BigCodeBench</td>
+          <td>โจทย์ซับซ้อน</td>
+          <td>โจทย์ที่ต้องใช้ library ภายนอก (numpy, pandas) — วัดว่าโมเดลเข้าใจ API จริงไหม</td>
+        </tr>
+      </table>
+      <p style="color:var(--text-muted);font-size:0.85rem;margin-top:0.8rem">📖 <strong>Data Contamination</strong> =
+        ปัญหาที่โมเดลเคย "เห็น" โจทย์ทดสอบตอน training ทำให้คะแนนสูงเกินจริง — LiveCodeBench
+        แก้ปัญหานี้โดยใช้โจทย์ใหม่ที่เพิ่งสร้างหลังจากโมเดล train เสร็จแล้ว</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">🔗</span> ความเกี่ยวข้องกับโปรเจค METTO</div>
+      <p style="color:var(--text-secondary)"><strong style="color:var(--accent-cyan)">METTO (Media Technology
+          Robot)</strong> = หุ่นยนต์เพื่อการศึกษาแบบโมดูลาร์ ที่ผู้เรียนเขียนโปรแกรมแบบบล็อก (Block Coding)
+        ผ่านเว็บแอปพลิเคชัน เพื่อสั่งงานหุ่นยนต์ในห้องเรียน</p>
+
+      <table class="data-table" style="margin-top:1rem">
+        <tr>
+          <th>ส่วนประกอบของ METTO</th>
+          <th>อธิบาย</th>
+        </tr>
+        <tr>
+          <td style="color:var(--accent-cyan);font-weight:600">Block Coding</td>
+          <td>ผู้เรียนลาก-วางบล็อกคำสั่ง (เช่น เดินหน้า, เลี้ยว, ถ้า...ให้...) ผ่าน <strong>Blockly</strong> บนเว็บ →
+            ระบบแปลงเป็นสตริงคำสั่ง "w;a;w;s;d;" → ส่งไปยัง ESP32 ผ่าน HTTP</td>
+        </tr>
+        <tr>
+          <td style="color:var(--accent-cyan);font-weight:600">AI ผู้ช่วยสอน</td>
+          <td>ระบบมีฟีเจอร์ AI ที่ใช้ <strong>LLM ผ่าน Gemini Application Programming Interface (API)</strong>
+            ตรวจสอบโค้ดบล็อกของผู้เรียน แล้วให้คำแนะนำแบบ Scaffolding</td>
+        </tr>
+        <tr>
+          <td style="color:var(--accent-cyan);font-weight:600">Scaffolding</td>
+          <td>เทคนิคการสอนที่ <strong>ไม่เฉลยคำตอบ</strong> แต่ให้คำแนะนำทีละนิด
+            เพื่อให้ผู้เรียนพัฒนาทักษะการคิดเชิงคำนวณด้วยตนเอง</td>
+        </tr>
+      </table>
+
+      <div
+        style="background:rgba(6,182,212,0.08);border-left:3px solid var(--accent-cyan);padding:1rem;border-radius:8px;margin-top:1rem">
+        <strong style="color:var(--accent-cyan)">🎯 เป้าหมายของการทดสอบ OpenCoder-1.5B ครั้งนี้:</strong>
+        <p style="color:var(--text-secondary);font-size:0.9rem;margin-top:0.5rem">ศึกษาความสามารถของ Code LLM
+          ขนาดเล็กในการเข้าใจและสร้างโค้ด Python ซึ่งเป็นพื้นฐานสำคัญสำหรับการประเมินว่า LLM
+          ขนาดเล็กสามารถทำหน้าที่ตรวจสอบและวิเคราะห์โค้ดได้ดีเพียงใด</p>
+        <p style="color:var(--text-secondary);font-size:0.9rem;margin-top:0.5rem">
+          <strong>หากโมเดลขนาดเล็กสามารถสร้างโค้ดที่ถูกต้องได้ดี</strong> ก็เป็นตัวบ่งชี้ว่า LLM
+          เข้าใจโครงสร้างและตรรกะของโค้ด ซึ่งเป็นทักษะเดียวกับที่ต้องใช้ในการตรวจสอบโค้ด — ทำให้มีศักยภาพในการ deploy
+          แบบ offline บนเครื่องในห้องเรียน <strong>ไม่ต้องพึ่ง Cloud API</strong> ลดต้นทุนและไม่ต้องใช้ internet
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 2: GLOSSARY ============ -->
+  <section class="section fade-in" id="sec2">
+    <div class="section-header">
+      <div class="section-number">Section 02</div>
+      <h2 class="section-title">📖 คำศัพท์สำคัญ (Glossary)</h2>
+      <p class="section-desc">คลิกแต่ละคำเพื่อดูคำอธิบายเพิ่มเติม</p>
+    </div>
+    <div class="term-grid" id="glossaryGrid"></div>
+  </section>
+
+  <!-- ============ SECTION 3: ENVIRONMENT ============ -->
+  <section class="section fade-in" id="sec3">
+    <div class="section-header">
+      <div class="section-number">Section 03</div>
+      <h2 class="section-title">⚙️ สภาพแวดล้อมการทดสอบ</h2>
+    </div>
+
+    <div class="metric-grid">
+      <div class="metric-card">
+        <div class="metric-value">RTX 4050</div>
+        <div class="metric-label">GPU (6.4 GB VRAM)</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-value">Py 3.10</div>
+        <div class="metric-label">Python + conda env</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-value">FP16</div>
+        <div class="metric-label">Half Precision (~3GB VRAM)</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-value">~4.2s</div>
+        <div class="metric-label">Avg Inference Time</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">🖥️</span> Hardware & Software ที่ใช้</div>
+      <p style="color:var(--text-secondary);margin-bottom:1rem">
+        ตารางด้านล่างแสดงข้อมูลจำเพาะทั้งหมดของเครื่องและซอฟต์แวร์ที่ใช้ในการทดสอบ:</p>
+      <table class="data-table">
+        <tr>
+          <th style="width:200px">รายการ</th>
+          <th>ค่า</th>
+          <th>อธิบาย</th>
+        </tr>
+        <tr>
+          <td style="font-weight:600;color:var(--accent-cyan)">GPU</td>
+          <td>NVIDIA GeForce RTX 4050 Laptop</td>
+          <td>GPU ระดับ Laptop มี VRAM 6.4 GB — เพียงพอสำหรับโมเดล 1.5B ที่ใช้ FP16 (~3GB)</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600;color:var(--accent-cyan)">OS</td>
+          <td>Windows</td>
+          <td>ใช้ Windows เป็น OS หลัก (ต้องจัดการเรื่อง stderr redirect เพราะ PowerShell)</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600;color:var(--accent-cyan)">Python</td>
+          <td>3.10 (conda env: aiexam)</td>
+          <td>ใช้ <strong>conda</strong> จัดการ environment แทน venv เพราะ conda ติดตั้ง CUDA toolkit ได้ง่ายกว่า</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600;color:var(--accent-cyan)">PyTorch</td>
+          <td>2.6.0+cu124</td>
+          <td><strong>cu124</strong> = CUDA 12.4 — ต้อง match กับ driver ของ GPU เพื่อให้ใช้ GPU ได้</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600;color:var(--accent-cyan)">Transformers</td>
+          <td>≥4.40</td>
+          <td>HuggingFace library สำหรับโหลดโมเดล — ต้อง ≥4.40 เพราะ OpenCoder ใช้ architecture ใหม่</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600;color:var(--accent-cyan)">Accelerate</td>
+          <td>1.13.0</td>
+          <td>ช่วยจัดการ device mapping อัตโนมัติ (ย้ายข้อมูลระหว่าง CPU↔GPU)</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600;color:var(--accent-cyan)">Precision</td>
+          <td>FP16 (half precision)</td>
+          <td>ใช้ตัวเลข 16 บิตแทน 32 บิต → ประหยัด VRAM ครึ่งหนึ่ง คุณภาพแทบไม่ต่าง</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">📦</span> requirements.txt — ทำไมต้องมีแต่ละตัว?</div>
+      <p style="color:var(--text-secondary);margin-bottom:0.8rem"><strong
+          style="color:var(--accent-cyan)">requirements.txt</strong> = ไฟล์ที่ระบุรายการ dependency
+        ทั้งหมดที่ต้องติดตั้ง — ใครก็สามารถรัน <code>pip install -r requirements.txt</code> แล้วได้ environment เดียวกัน
+      </p>
+      <table class="data-table">
+        <tr>
+          <th>Package</th>
+          <th>Version</th>
+          <th>ทำหน้าที่อะไร</th>
+        </tr>
+        <tr>
+          <td><code>torch</code></td>
+          <td>≥2.0</td>
+          <td><strong>PyTorch</strong> — framework หลักสำหรับรัน neural network บน GPU ใช้จริง: 2.6.0+cu124 (CUDA 12.4)
+          </td>
+        </tr>
+        <tr>
+          <td><code>transformers</code></td>
+          <td>≥4.40</td>
+          <td><strong>HuggingFace Transformers</strong> — โหลดโมเดล, tokenizer, generate ข้อความ เป็น library
+            กลางที่เชื่อม PyTorch กับโมเดล</td>
+        </tr>
+        <tr>
+          <td><code>accelerate</code></td>
+          <td>1.13.0</td>
+          <td><strong>Accelerate</strong> — จัดการ device mapping อัตโนมัติ (CPU↔GPU) ไม่ต้องเขียนโค้ดย้ายข้อมูลเอง</td>
+        </tr>
+        <tr>
+          <td><code>huggingface_hub</code></td>
+          <td>latest</td>
+          <td>ดาวน์โหลดโมเดลจาก HuggingFace Hub — ครั้งแรกจะดาวน์โหลด ~3GB แล้ว cache ไว้ใน ~/.cache/</td>
+        </tr>
+        <tr>
+          <td><code>matplotlib</code></td>
+          <td>latest</td>
+          <td>สร้างกราฟ Pass/Fail และ Inference Time — ใช้ใน evaluate.py ส่วน chart generation</td>
+        </tr>
+        <tr>
+          <td><code>tqdm</code></td>
+          <td>latest</td>
+          <td>แสดง progress bar ตอนดาวน์โหลดโมเดลและ inference</td>
+        </tr>
+        <tr>
+          <td><code>sentencepiece</code></td>
+          <td>latest</td>
+          <td><strong>SentencePiece</strong> — Tokenizer engine ที่ OpenCoder ใช้แบ่งข้อความเป็น tokens (ต้องติดตั้งแยก
+            ไม่มาพร้อม transformers)</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">📁</span> โครงสร้างโปรเจค</div>
+      <div class="code-block">
+        <div class="code-header"><span class="lang">Project Structure</span></div>
+        <div class="code-body">opencoder_test/
+          ├── code/
+          │ ├── test_opencoder.py ← รัน inference (ส่ง prompt → โมเดลสร้างโค้ด)
+          │ └── evaluate.py ← ตรวจผล (รันโค้ด + เทียบ expected)
+          ├── input/ ← 15 ไฟล์ .txt โจทย์ (Easy/Medium/Hard)
+          ├── output/ ← ผลลัพธ์ + กราฟ + JSON
+          ├── venv/ ← Python virtual environment (ไม่ได้ใช้ ใช้ conda แทน)
+          ├── requirements.txt ← รายการ dependencies
+          └── README.md ← คำอธิบายโปรเจค</div>
+      </div>
+      <div
+        style="background:rgba(245,158,11,0.08);border-left:3px solid var(--accent-orange);padding:1rem;border-radius:8px;margin-top:1rem">
+        <strong style="color:var(--accent-orange)">⚠️ venv/ ไม่ได้ใช้ในงานนี้</strong>
+        <p style="color:var(--text-secondary);font-size:0.85rem;margin-top:0.3rem">โฟลเดอร์ venv/ เป็น Python virtual
+          environment ที่สร้างไว้แต่ไม่ได้ใช้จริง เพราะโปรเจคนี้ใช้ <code>conda</code> environment ชื่อ
+          <code>aiexam</code> แทน (มี CUDA support ดีกว่า)
+        </p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">🚀</span> ขั้นตอนการติดตั้งและรัน (Setup Process)</div>
+      <p style="color:var(--text-secondary);margin-bottom:1rem">ขั้นตอนทั้งหมดที่ทำบน PowerShell ตั้งแต่สร้าง
+        environment จนรัน inference:</p>
+
+      <div class="code-block">
+        <div class="code-header"><span class="lang">PowerShell</span><span>Step 1: สร้าง conda environment</span></div>
+        <div class="code-body"># สร้าง environment ใหม่ชื่อ aiexam ด้วย Python 3.10
+          conda create -n aiexam python=3.10 -y
+
+          # เปิดใช้งาน environment
+          conda activate aiexam</div>
+      </div>
+
+      <div class="code-block" style="margin-top:0.8rem">
+        <div class="code-header"><span class="lang">PowerShell</span><span>Step 2: ติดตั้ง dependencies</span></div>
+        <div class="code-body"># ติดตั้ง PyTorch + CUDA 12.4 (ต้อง match กับ GPU driver)
+          pip install torch torchvision --index-url https://download.pytorch.org/...
+
+          # ติดตั้ง packages ที่เหลือ
+          pip install transformers accelerate huggingface_hub matplotlib tqdm</div>
+      </div>
+
+      <div class="code-block" style="margin-top:0.8rem">
+        <div class="code-header"><span class="lang">PowerShell</span><span>Step 3: รัน Inference
+            (test_opencoder.py)</span></div>
+        <div class="code-body">(aiexam) PS C:\...\opencoder_test\code> python test_opencoder.py
+          Loading model...
+          Tokenizer loaded OK
+          Loading weights: 100% |████████████| 219/219 [00:00, 411.65it/s]
+          Model loaded on cuda</div>
+      </div>
+
+      <p style="color:var(--text-secondary);margin-top:0.8rem;font-size:0.85rem">เมื่อรัน
+        <code>python test_opencoder.py</code> ระบบจะโหลดโมเดล OpenCoder-1.5B-Instruct จาก HuggingFace (แสดง Loading
+        weights: 100% | 219/219) แล้วส่ง prompt ทีละข้อให้โมเดลสร้างโค้ด
+      </p>
+
+      <div
+        style="background:rgba(16,185,129,0.08);border-left:3px solid var(--accent-green);padding:1rem;border-radius:8px;margin-top:1rem">
+        <strong style="color:var(--accent-green)">📤 ตัวอย่าง Output — prompt_01 (sum_even) ⏱️ 2.4s</strong>
+        <div class="code-block" style="margin-top:0.5rem">
+          <div class="code-body" style="font-size:0.8rem">[prompt_01_sum_even.txt] Write a Python function called
+            sum_even(numbers)...
+            Time: 2.4s
+            Here is the code to solve this problem:
+            ```python
+            def sum_even(numbers):
+            return sum(num for num in numbers if num % 2 == 0)</div>
+        </div>
+      </div>
+
+      <div
+        style="background:rgba(6,182,212,0.08);border-left:3px solid var(--accent-cyan);padding:1rem;border-radius:8px;margin-top:0.8rem">
+        <strong style="color:var(--accent-cyan)">📤 ตัวอย่าง Output — prompt_06 (ema_smooth) ⏱️ 3.0s
+          [METTO-related]</strong>
+        <div class="code-block" style="margin-top:0.5rem">
+          <div class="code-body" style="font-size:0.8rem">[prompt_06_ema_smooth.txt] Write a Python function called
+            ema_smooth...
+            Time: 3.0s
+            ```python
+            def ema_smooth(values, alpha):
+            smoothed = []
+            for i, value in enumerate(values):
+            if i == 0:
+            smoothed.append(value)
+            else:
+            smoothed.append(alpha * value + (1 - alpha) * smoothed[i-1])
+            return smoothed</div>
+        </div>
+        <p style="color:var(--text-secondary);font-size:0.82rem;margin-top:0.5rem">ฟังก์ชันนี้เกี่ยวข้องโดยตรงกับ METTO
+          เพราะหุ่นยนต์ METTO ใช้เทคนิค EMA (α = 0.5) ในการกรอง Noise จากค่า Keypoints ของใบหน้าเพื่อจำแนกอารมณ์ —
+          แสดงให้เห็นว่าโมเดลขนาดเล็ก 1.5B สามารถเข้าใจและสร้างโค้ดที่เกี่ยวกับ signal processing พื้นฐานได้อย่างถูกต้อง
+        </p>
+      </div>
+
+      <div
+        style="background:rgba(168,85,247,0.08);border-left:3px solid var(--accent-purple);padding:1rem;border-radius:8px;margin-top:0.8rem">
+        <strong style="color:var(--accent-purple)">📤 ตัวอย่าง Output — prompt_12 (matrix_transpose) ⏱️ 1.2s
+          [เร็วสุด]</strong>
+        <div class="code-block" style="margin-top:0.5rem">
+          <div class="code-body" style="font-size:0.8rem">[prompt_12_matrix_transpose.txt] Write a Python function
+            called transpose...
+            Time: 1.2s
+            ```python
+            def transpose(matrix):
+            return [list(i) for i in zip(*matrix)]</div>
+        </div>
+        <p style="color:var(--text-secondary);font-size:0.82rem;margin-top:0.5rem">ใช้เทคนิค <code>zip(*matrix)</code>
+          ซึ่งเป็น Pythonic idiom ระดับสูง — <code>*</code> คือ unpacking operator ร่วมกับ <code>zip()</code>
+          เพื่อสลับแถว-คอลัมน์ แม้เป็นโจทย์ระดับ Hard แต่โมเดลตอบได้เร็วที่สุด (1.2s) เพราะคำตอบสั้นมาก
+          แสดงให้เห็นว่าเวลา inference ไม่ได้ขึ้นกับระดับความยาก แต่ขึ้นกับความยาวของ output ที่โมเดลต้องสร้าง</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">✅</span> ขั้นตอนการรัน evaluate.py — ตรวจผลอัตโนมัติ</div>
+      <div class="code-block">
+        <div class="code-header"><span class="lang">PowerShell</span><span>Step 4: รัน Evaluation</span></div>
+        <div class="code-body">(aiexam) PS C:\...\opencoder_test\code> python evaluate.py
+          ✅ [Easy] prompt_01_sum_even.txt: Pass
+          ✅ [Easy] prompt_02_count_vowels.txt: Pass
+          ✅ [Easy] prompt_03_reverse_words.txt: Pass
+          ✅ [Easy] prompt_04_min_max.txt: Pass
+          ✅ [Easy] prompt_05_fizzbuzz.txt: Pass
+          ✅ [Medium] prompt_06_ema_smooth.txt: Pass
+          ✅ [Medium] prompt_07_fibonacci.txt: Pass
+          ✅ [Medium] prompt_08_char_frequency.txt: Pass
+          ❌ [Medium] prompt_09_hysteresis_filter.txt: Fail
+          ✅ [Medium] prompt_10_bubble_sort.txt: Pass
+          ✅ [Hard] prompt_11_state_machine.txt: Pass
+          ✅ [Hard] prompt_12_matrix_transpose.txt: Pass
+          ✅ [Hard] prompt_13_adaptive_baseline.txt: Pass
+          ✅ [Hard] prompt_14_binary_search.txt: Pass
+          ❌ [Hard] prompt_15_tokenize_commands.txt: Fail
+
+          🟢 pass@1 = 13/15 = 86.7%
+          📊 Saved chart_pass_fail.png
+          📊 Saved chart_inference_time.png</div>
+      </div>
+      <p style="color:var(--text-secondary);margin-top:0.8rem;font-size:0.85rem">evaluate.py
+        เป็นสคริปต์ที่ตรวจสอบโค้ดที่โมเดลสร้างออกมาโดยอัตโนมัติ โดยรันโค้ดแต่ละข้อพร้อม test case
+        แล้วเทียบผลลัพธ์กับคำตอบที่ถูกต้อง ระบบจะแสดงผลทีละข้อด้วยเครื่องหมาย ✅ (ผ่าน) หรือ ❌ (ไม่ผ่าน)
+        พร้อมระบุว่าข้อไหนมีปัญหาอะไร</p>
+      <p style="color:var(--text-secondary);font-size:0.85rem;margin-top:0.5rem">ผลรวมแสดงว่าผ่าน 13 จาก 15 ข้อ (86.7%
+        pass@1) โดยข้อที่ไม่ผ่านคือ prompt_09 (hysteresis_filter) และ prompt_15 (tokenize_commands)
+        นอกจากนี้สคริปต์ยังสร้างกราฟ Pass/Fail และ Inference Time ออกมาเป็นไฟล์ภาพในโฟลเดอร์ output/ อัตโนมัติ</p>
+    </div>
+  </section>
+
+  <!-- PLACEHOLDER SECTIONS 4-8 (จะเติมใน Part ถัดไป) -->
+  <section class="section fade-in" id="sec4">
+    <div class="section-header">
+      <div class="section-number">Section 04</div>
+      <h2 class="section-title">💻 อธิบายโค้ดทีละบรรทัด</h2>
+      <p class="section-desc">เข้าใจทุกบรรทัดของทั้ง 2 สคริปต์หลัก</p>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs">
+      <button class="tab-btn active" data-group="code" data-tab="tab-test">📄 test_opencoder.py (Inference)</button>
+      <button class="tab-btn" data-group="code" data-tab="tab-eval">📄 evaluate.py (Evaluation)</button>
+    </div>
+
+    <!-- TAB: test_opencoder.py -->
+    <div class="tab-content active" data-group="code" id="tab-test">
+      <div class="card">
+        <div class="card-title"><span class="icon">🔇</span> ส่วนที่ 1: ปิด Warning ทั้งหมด (บรรทัด 1-18)</div>
+        <div class="code-block">
+          <div class="code-header"><span class="lang">Python</span><span>test_opencoder.py : L1-18</span></div>
+          <div class="code-body">import os, sys, warnings, logging, traceback
+
+            # ===== ปิด warning/log ทั้งหมดก่อน import =====
+            os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
+            os.environ["TRANSFORMERS_NO_ADVISORY_WARNINGS"] = "1"
+            os.environ["TOKENIZERS_PARALLELISM"] = "false"
+            warnings.filterwarnings("ignore")
+            logging.disable(logging.WARNING)
+
+            # redirect stderr เพื่อไม่ให้ PowerShell ตัด process
+            _stderr = sys.stderr
+            sys.stderr = open(os.devnull, "w")
+
+            from transformers import AutoModelForCausalLM, AutoTokenizer
+            import torch, json, time
+
+            # คืน stderr กลับมาหลัง import เสร็จ
+            sys.stderr = _stderr</div>
+        </div>
+        <table class="data-table">
+          <tr>
+            <th style="width:250px">บรรทัด / ตัวแปร</th>
+            <th>ทำไมต้องมี?</th>
+          </tr>
+          <tr>
+            <td><code>os.environ["HF_HUB_..."]</code></td>
+            <td>ปิด warning เรื่อง symlinks ของ HuggingFace บน Windows (ไม่กระทบการทำงาน แต่รกหน้าจอ)</td>
+          </tr>
+          <tr>
+            <td><code>TRANSFORMERS_NO_ADVISORY</code></td>
+            <td>ปิดคำเตือนจาก transformers library เช่น deprecation notices</td>
+          </tr>
+          <tr>
+            <td><code>TOKENIZERS_PARALLELISM</code></td>
+            <td>ปิด parallel tokenization เพื่อหลีกเลี่ยง deadlock warning</td>
+          </tr>
+          <tr>
+            <td><code>sys.stderr = devnull</code></td>
+            <td><strong style="color:var(--accent-orange)">สำคัญมาก!</strong> PowerShell จะ kill process ถ้าเห็น stderr
+              output → redirect ทิ้งชั่วคราว</td>
+          </tr>
+          <tr>
+            <td><code>sys.stderr = _stderr</code></td>
+            <td>คืน stderr กลับมาหลัง import เสร็จ เพื่อให้เห็น error จริงถ้ามี</td>
+          </tr>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">🧠</span> ส่วนที่ 2: โหลดโมเดล (บรรทัด 20-43)</div>
+        <div class="code-block">
+          <div class="code-header"><span class="lang">Python</span><span>test_opencoder.py : L20-43</span></div>
+          <div class="code-body">MODEL = "infly/OpenCoder-1.5B-Instruct"
+
+            tokenizer = AutoTokenizer.from_pretrained(MODEL, trust_remote_code=True)
+
+            model = AutoModelForCausalLM.from_pretrained(
+            MODEL, trust_remote_code=True,
+            dtype=torch.float16 # ← FP16 ประหยัด VRAM
+            )
+            device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+            model = model.to(device) # ← ย้ายโมเดลไป GPU</div>
+        </div>
+        <table class="data-table">
+          <tr>
+            <th style="width:280px">โค้ด</th>
+            <th>อธิบายละเอียด</th>
+          </tr>
+          <tr>
+            <td><code>MODEL = "infly/..."</code></td>
+            <td>ชื่อโมเดลบน HuggingFace Hub — ครั้งแรกจะดาวน์โหลด ~3GB แล้ว cache ไว้</td>
+          </tr>
+          <tr>
+            <td><code>AutoTokenizer</code></td>
+            <td>โหลด tokenizer ที่ตรงกับโมเดล — ทำหน้าที่แปลงข้อความ → ตัวเลข (token IDs) ที่โมเดลเข้าใจ</td>
+          </tr>
+          <tr>
+            <td><code>AutoModelForCausalLM</code></td>
+            <td>โหลดโมเดลแบบ <strong>Causal LM</strong> = โมเดลที่ทำนายคำถัดไปทีละคำ (ซ้ายไปขวา)</td>
+          </tr>
+          <tr>
+            <td><code>trust_remote_code=True</code></td>
+            <td>อนุญาตให้รันโค้ด custom ที่มากับโมเดล (บางโมเดลมี architecture พิเศษ)</td>
+          </tr>
+          <tr>
+            <td><code>dtype=torch.float16</code></td>
+            <td><strong style="color:var(--accent-green)">FP16</strong> — ใช้ตัวเลข 16 บิตแทน 32 บิต → ประหยัด VRAM
+              ครึ่งหนึ่ง (3GB แทน 6GB)</td>
+          </tr>
+          <tr>
+            <td><code>model.to(device)</code></td>
+            <td>ย้ายโมเดลจาก RAM → GPU VRAM เพื่อให้ inference เร็วกว่า CPU หลายสิบเท่า</td>
+          </tr>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">🔄</span> ส่วนที่ 3: วนลูป Inference (บรรทัด 45-93)</div>
+        <div class="code-block">
+          <div class="code-header"><span class="lang">Python</span><span>test_opencoder.py : L50-82 (core loop)</span>
+          </div>
+          <div class="code-body">results = []
+            for fname in sorted(os.listdir(input_dir)): # วนทุกไฟล์ใน input/
+            prompt = open(...).read().strip() # อ่านโจทย์
+
+            # 1) สร้าง chat format
+            messages = [{"role": "user", "content": prompt}]
+            tok_out = tokenizer.apply_chat_template(
+            messages, return_tensors="pt",
+            add_generation_prompt=True
+            )
+            inputs = inputs.to(device) # ส่งไป GPU
+
+            # 2) Generate!
+            start = time.time()
+            with torch.no_grad(): # ปิด gradient (ไม่ train)
+            out = model.generate(
+            inputs,
+            max_new_tokens=400, # สร้างได้สูงสุด 400 tokens
+            temperature=0.2, # ความสุ่มต่ำ → คำตอบ stable
+            do_sample=True # sampling แทน greedy
+            )
+            elapsed = time.time() - start
+
+            # 3) Decode กลับเป็นข้อความ
+            response = tokenizer.decode(
+            out[0][inputs.shape[1]:], # ตัด prompt ออก เอาแค่คำตอบ
+            skip_special_tokens=True
+            )
+
+            # 4) บันทึกลง output/
+            with open(output_path, "w") as f:
+            f.write(response)</div>
+        </div>
+        <table class="data-table">
+          <tr>
+            <th style="width:280px">Concept</th>
+            <th>อธิบาย</th>
+          </tr>
+          <tr>
+            <td><code>apply_chat_template</code></td>
+            <td>แปลง message เป็น format ที่โมเดล Instruct เข้าใจ (เช่น
+              <code>&lt;|user|&gt;...&lt;|assistant|&gt;</code>)
+            </td>
+          </tr>
+          <tr>
+            <td><code>torch.no_grad()</code></td>
+            <td>ปิดการคำนวณ gradient — เพราะเราแค่ inference ไม่ได้ train → ประหยัด VRAM และเร็วขึ้น</td>
+          </tr>
+          <tr>
+            <td><code>max_new_tokens=400</code></td>
+            <td>จำกัด output สูงสุด 400 tokens (ป้องกันโมเดล generate ไม่หยุด)</td>
+          </tr>
+          <tr>
+            <td><code>temperature=0.2</code></td>
+            <td>ค่าต่ำ = คำตอบคงที่ ค่าสูง = คำตอบสุ่มมาก → ใช้ 0.2 เพราะต้องการความถูกต้อง</td>
+          </tr>
+          <tr>
+            <td><code>do_sample=True</code></td>
+            <td>เปิด sampling (สุ่มเล็กน้อย) แทน greedy (เลือกอันดับ 1 เสมอ)</td>
+          </tr>
+          <tr>
+            <td><code>out[0][inputs.shape[1]:]</code></td>
+            <td>ตัด prompt ทิ้ง เอาเฉพาะส่วนที่โมเดลสร้างใหม่ เพราะ generate() ส่งคืน prompt + คำตอบ รวมกัน</td>
+          </tr>
+          <tr>
+            <td><code>summary.json</code></td>
+            <td>บันทึก {ชื่อไฟล์, เวลา inference} ทุกข้อ เพื่อให้ evaluate.py นำไปสร้างกราฟ</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB: evaluate.py -->
+    <div class="tab-content" data-group="code" id="tab-eval">
+      <div class="card">
+        <div class="card-title"><span class="icon">🔍</span> ส่วนที่ 1: extract_code() — ดึงโค้ดจาก Markdown</div>
+        <div class="code-block">
+          <div class="code-header"><span class="lang">Python</span><span>evaluate.py : L6-13</span></div>
+          <div class="code-body">def extract_code(text):
+            """ดึงเฉพาะโค้ด Python จาก markdown code block"""
+            m = re.search(r'```(?:python)?\s*\n(.*?)```', text, re.DOTALL)
+            if m:
+            return m.group(1).strip()
+            return text.strip()</div>
+        </div>
+        <p style="color:var(--text-secondary);margin-top:0.8rem"><strong
+            style="color:var(--accent-orange)">ทำไมต้องมี?</strong> เพราะโมเดลตอบมาในรูปแบบ Markdown เช่น
+          <code>```python\ndef func():...\n```</code> — ต้องดึงแค่โค้ดข้างในออกมา ไม่เอา backticks
+        </p>
+        <p style="color:var(--text-secondary);margin-top:0.5rem"><strong>Regex:</strong>
+          <code>```(?:python)?\s*\n(.*?)```</code> = จับเนื้อหาระหว่าง <code>```</code> สองอัน โดย <code>(.*?)</code>
+          คือส่วนโค้ดที่ต้องการ
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">📋</span> ส่วนที่ 2: ANSWERS dict — เฉลย 15 ข้อ</div>
+        <div class="code-block">
+          <div class="code-header"><span class="lang">Python</span><span>evaluate.py : L16-92 (ตัวอย่าง)</span></div>
+          <div class="code-body">ANSWERS = {
+            "prompt_01_sum_even.txt": {
+            "test": "print(sum_even([1,2,3,4,5,6]))", # test case
+            "expected": "12", # คำตอบที่ถูก
+            "level": "Easy" # ระดับความยาก
+            },
+            # ... อีก 14 ข้อ
+            }</div>
+        </div>
+        <p style="color:var(--text-secondary)">แต่ละข้อมี 3 ส่วน: <strong>test</strong> =
+          โค้ดทดสอบที่จะรันต่อท้ายโค้ดของโมเดล, <strong>expected</strong> = ผลลัพธ์ที่ถูกต้อง, <strong>level</strong> =
+          Easy/Medium/Hard</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">⚡</span> ส่วนที่ 3: ตรวจผลอัตโนมัติ</div>
+        <div class="code-block">
+          <div class="code-header"><span class="lang">Python</span><span>evaluate.py : L98-127 (core logic)</span></div>
+          <div class="code-body">for fname, answer in ANSWERS.items():
+            raw = open(filepath).read()
+            code = extract_code(raw) # ดึงโค้ดจาก markdown
+            full_code = code + "\n" + answer["test"] # ต่อ test case
+
+            result = subprocess.run(
+            [sys.executable, "-c", full_code], # รันเป็น Python subprocess
+            capture_output=True, text=True,
+            timeout=10 # timeout 10 วินาที
+            )
+            actual = result.stdout.strip()
+            passed = actual == answer["expected"] # เทียบตรงตัว</div>
+        </div>
+        <table class="data-table">
+          <tr>
+            <th style="width:280px">Concept</th>
+            <th>อธิบาย</th>
+          </tr>
+          <tr>
+            <td><code>subprocess.run()</code></td>
+            <td>รันโค้ดใน process แยก — ป้องกัน crash ไม่ให้ล่ม evaluate.py ทั้งหมด</td>
+          </tr>
+          <tr>
+            <td><code>sys.executable</code></td>
+            <td>ใช้ Python ตัวเดียวกับที่รัน evaluate.py (ใน conda env เดียวกัน)</td>
+          </tr>
+          <tr>
+            <td><code>"-c", full_code</code></td>
+            <td>รัน Python แบบ inline code (ไม่ต้องสร้างไฟล์ชั่วคราว)</td>
+          </tr>
+          <tr>
+            <td><code>timeout=10</code></td>
+            <td>ถ้าโค้ดรันเกิน 10 วินาที = fail (กัน infinite loop)</td>
+          </tr>
+          <tr>
+            <td><code>actual == expected</code></td>
+            <td>เทียบผลลัพธ์แบบ exact string match — ต้องตรงทุกตัวอักษร</td>
+          </tr>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon">📊</span> ส่วนที่ 4: สร้างกราฟ (matplotlib)</div>
+        <p style="color:var(--text-secondary)">สคริปต์สร้างกราฟ 2 รูปอัตโนมัติ:</p>
+        <div class="compare-box" style="margin-top:1rem">
+          <div class="compare-side pass">
+            <div class="compare-label">📊 กราฟ 1: Pass/Fail by Difficulty</div>
+            <p style="color:var(--text-secondary);font-size:0.85rem">Bar chart สีเขียว/แดง แบ่งตาม Easy/Medium/Hard ใช้
+              <code>ax.bar()</code> สองชุด offset ±0.2
+            </p>
+          </div>
+          <div class="compare-side pass">
+            <div class="compare-label">⏱️ กราฟ 2: Inference Time per Prompt</div>
+            <p style="color:var(--text-secondary);font-size:0.85rem">Bar chart สีเขียว/เหลือง/แดง ตามเวลา + เส้นเฉลี่ย
+              <code>axhline()</code>
+            </p>
+          </div>
+        </div>
+        <p style="color:var(--text-muted);font-size:0.82rem;margin-top:0.5rem"><code>matplotlib.use('Agg')</code> =
+          บังคับ render เป็นไฟล์ภาพ ไม่เปิดหน้าต่าง GUI (จำเป็นสำหรับ server/headless)</p>
+      </div>
+    </div>
+  </section>
+  <section class="section fade-in" id="sec5">
+    <div class="section-header">
+      <div class="section-number">Section 05</div>
+      <h2 class="section-title">🔄 Testing Pipeline</h2>
+      <p class="section-desc">ขั้นตอนทั้งหมดตั้งแต่เตรียม prompt ถึงได้ผลลัพธ์</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">🗺️</span> Pipeline Overview — 2 ขั้นตอนหลัก</div>
+      <p style="color:var(--accent-orange);font-size:0.85rem;margin-bottom:1rem">⚠️ งานนี้เป็นการทดสอบ (Inference)
+        เท่านั้น — ไม่ได้ train หรือ fine-tune โมเดล</p>
+      <div class="pipeline">
+        <div class="pipeline-step">
+          <div class="step-num">STEP 1</div>
+          <div class="step-name">📝 เขียนโจทย์</div>
+          <div class="step-desc">สร้าง 15 prompts ใน input/</div>
+        </div>
+        <div class="pipeline-arrow">→</div>
+        <div class="pipeline-step">
+          <div class="step-num">STEP 2</div>
+          <div class="step-name">🧠 โหลดโมเดล</div>
+          <div class="step-desc">ดาวน์โหลด 1.5B จาก HuggingFace</div>
+        </div>
+        <div class="pipeline-arrow">→</div>
+        <div class="pipeline-step">
+          <div class="step-num">STEP 3</div>
+          <div class="step-name">⚡ Inference</div>
+          <div class="step-desc">ส่ง prompt → โมเดลสร้างโค้ด</div>
+        </div>
+        <div class="pipeline-arrow">→</div>
+        <div class="pipeline-step">
+          <div class="step-num">STEP 4</div>
+          <div class="step-name">💾 บันทึก</div>
+          <div class="step-desc">เซฟโค้ดลง output/</div>
+        </div>
+        <div class="pipeline-arrow">→</div>
+        <div class="pipeline-step">
+          <div class="step-num">STEP 5</div>
+          <div class="step-name">✅ Evaluate</div>
+          <div class="step-desc">รันโค้ด + เทียบ expected</div>
+        </div>
+        <div class="pipeline-arrow">→</div>
+        <div class="pipeline-step">
+          <div class="step-num">STEP 6</div>
+          <div class="step-name">📊 กราฟ</div>
+          <div class="step-desc">สร้าง chart + JSON</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">📝</span> ชุดทดสอบ 15 ข้อ — แบ่ง 3 ระดับ</div>
+      <table class="data-table">
+        <tr>
+          <th>#</th>
+          <th>ชื่อโจทย์</th>
+          <th>ระดับ</th>
+          <th>โจทย์ (prompt)</th>
+          <th>เกี่ยวกับ METTO?</th>
+        </tr>
+        <tr>
+          <td>01</td>
+          <td>sum_even</td>
+          <td><span style="color:var(--accent-green)">Easy</span></td>
+          <td>หาผลรวมเลขคู่ใน list</td>
+          <td>-</td>
+        </tr>
+        <tr>
+          <td>02</td>
+          <td>count_vowels</td>
+          <td><span style="color:var(--accent-green)">Easy</span></td>
+          <td>นับสระ a,e,i,o,u (case insensitive)</td>
+          <td>-</td>
+        </tr>
+        <tr>
+          <td>03</td>
+          <td>reverse_words</td>
+          <td><span style="color:var(--accent-green)">Easy</span></td>
+          <td>กลับลำดับคำในประโยค</td>
+          <td>-</td>
+        </tr>
+        <tr>
+          <td>04</td>
+          <td>min_max</td>
+          <td><span style="color:var(--accent-green)">Easy</span></td>
+          <td>หาค่าน้อยสุด/มากสุด โดยไม่ใช้ built-in</td>
+          <td>-</td>
+        </tr>
+        <tr>
+          <td>05</td>
+          <td>fizzbuzz</td>
+          <td><span style="color:var(--accent-green)">Easy</span></td>
+          <td>FizzBuzz คลาสสิก</td>
+          <td>-</td>
+        </tr>
+        <tr>
+          <td>06</td>
+          <td>ema_smooth</td>
+          <td><span style="color:var(--accent-orange)">Med</span></td>
+          <td>Exponential Moving Average</td>
+          <td style="color:var(--accent-cyan)">✓ กรอง noise ใน METTO</td>
+        </tr>
+        <tr>
+          <td>07</td>
+          <td>fibonacci</td>
+          <td><span style="color:var(--accent-orange)">Med</span></td>
+          <td>สร้างลำดับ Fibonacci</td>
+          <td>-</td>
+        </tr>
+        <tr>
+          <td>08</td>
+          <td>char_frequency</td>
+          <td><span style="color:var(--accent-orange)">Med</span></td>
+          <td>นับความถี่ตัวอักษร</td>
+          <td>-</td>
+        </tr>
+        <tr>
+          <td>09</td>
+          <td>hysteresis_filter</td>
+          <td><span style="color:var(--accent-orange)">Med</span></td>
+          <td>กรองค่าแบบ hysteresis</td>
+          <td style="color:var(--accent-cyan)">✓ ระบบอารมณ์ METTO</td>
+        </tr>
+        <tr>
+          <td>10</td>
+          <td>bubble_sort</td>
+          <td><span style="color:var(--accent-orange)">Med</span></td>
+          <td>Bubble Sort ห้ามใช้ built-in sort</td>
+          <td>-</td>
+        </tr>
+        <tr>
+          <td>11</td>
+          <td>state_machine</td>
+          <td><span style="color:var(--accent-red)">Hard</span></td>
+          <td>Class จัดการสถานะอารมณ์</td>
+          <td style="color:var(--accent-cyan)">✓ FSM อารมณ์ METTO</td>
+        </tr>
+        <tr>
+          <td>12</td>
+          <td>matrix_transpose</td>
+          <td><span style="color:var(--accent-red)">Hard</span></td>
+          <td>สลับแถว-คอลัมน์ของ matrix</td>
+          <td>-</td>
+        </tr>
+        <tr>
+          <td>13</td>
+          <td>adaptive_baseline</td>
+          <td><span style="color:var(--accent-red)">Hard</span></td>
+          <td>Adaptive baseline จากเซ็นเซอร์</td>
+          <td style="color:var(--accent-cyan)">✓ เซ็นเซอร์ METTO</td>
+        </tr>
+        <tr>
+          <td>14</td>
+          <td>binary_search</td>
+          <td><span style="color:var(--accent-red)">Hard</span></td>
+          <td>Binary Search</td>
+          <td>-</td>
+        </tr>
+        <tr>
+          <td>15</td>
+          <td>tokenize_commands</td>
+          <td><span style="color:var(--accent-red)">Hard</span></td>
+          <td>แปลง "w;a;d;" → ชื่อคำสั่ง</td>
+          <td style="color:var(--accent-cyan)">✓ Blockly → ESP32</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">📂</span> ตัวอย่าง Input → Output</div>
+      <div class="compare-box">
+        <div class="compare-side pass">
+          <div class="compare-label">📥 INPUT (prompt_01_sum_even.txt)</div>
+          <div class="code-block">
+            <div class="code-body" style="font-size:0.8rem">Write a Python function called sum_even(numbers) that takes
+              a list of integers and returns the sum of even numbers only.</div>
+          </div>
+        </div>
+        <div class="compare-side pass">
+          <div class="compare-label">📤 OUTPUT (โมเดลสร้าง)</div>
+          <div class="code-block">
+            <div class="code-header"><span class="lang">Python</span><span>⏱️ 2.4s</span></div>
+            <div class="code-body">def sum_even(numbers):
+              return sum(num for num in numbers
+              if num % 2 == 0)</div>
+          </div>
+        </div>
+      </div>
+      <p style="color:var(--text-secondary);font-size:0.85rem;margin-top:0.8rem">💡 <strong>สังเกต:</strong> โมเดลใช้
+        generator expression + sum() ซึ่งเป็น Pythonic idiom ที่กระชับ แทนที่จะเขียน for loop + if แยก</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">⚙️</span> Inference Parameters — อธิบายทุกค่า</div>
+      <table class="data-table">
+        <tr>
+          <th>Parameter</th>
+          <th>ค่าที่ใช้</th>
+          <th>ช่วงที่เป็นไปได้</th>
+          <th>อธิบายผลกระทบ</th>
+        </tr>
+        <tr>
+          <td><code>dtype</code></td>
+          <td><code>torch.float16</code></td>
+          <td>float16, bfloat16, float32</td>
+          <td>float16 = ประหยัด VRAM ครึ่งหนึ่ง คุณภาพแทบไม่ต่าง</td>
+        </tr>
+        <tr>
+          <td><code>max_new_tokens</code></td>
+          <td><code>400</code></td>
+          <td>1 – 4096</td>
+          <td>ป้องกัน generate ไม่หยุด โจทย์ส่วนใหญ่ใช้ไม่เกิน 200</td>
+        </tr>
+        <tr>
+          <td><code>temperature</code></td>
+          <td><code>0.2</code></td>
+          <td>0.0 – 2.0</td>
+          <td>0.2 = เกือบ deterministic ได้คำตอบเดิมทุกรอบ</td>
+        </tr>
+        <tr>
+          <td><code>do_sample</code></td>
+          <td><code>True</code></td>
+          <td>True / False</td>
+          <td>True = สุ่มตาม probability, False = greedy (เลือกสูงสุดเสมอ)</td>
+        </tr>
+        <tr>
+          <td><code>device</code></td>
+          <td><code>cuda:0</code></td>
+          <td>cuda / cpu</td>
+          <td>GPU เร็วกว่า CPU 10-50 เท่าสำหรับ inference</td>
+        </tr>
+      </table>
+    </div>
+  </section>
+  <section class="section fade-in" id="sec6">
+    <div class="section-header">
+      <div class="section-number">Section 06</div>
+      <h2 class="section-title">📊 ผลการทดสอบ</h2>
+      <p class="section-desc">ผลลัพธ์ pass@1, ตาราง 15 ข้อ, กราฟ Interactive</p>
+    </div>
+
+    <div class="metric-grid">
+      <div class="metric-card">
+        <div class="metric-value">86.7%</div>
+        <div class="metric-label">pass@1 (13/15 ข้อ)</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-value">100%</div>
+        <div class="metric-label">Easy (5/5)</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-value">80%</div>
+        <div class="metric-label">Medium (4/5)</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-value">80%</div>
+        <div class="metric-label">Hard (4/5)</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">📋</span> ผลลัพธ์ทุกข้อ (eval_results.json)</div>
+      <table class="data-table">
+        <tr>
+          <th>#</th>
+          <th>โจทย์</th>
+          <th>ระดับ</th>
+          <th>ผล</th>
+          <th>Expected</th>
+          <th>Actual</th>
+          <th>⏱️</th>
+        </tr>
+        <tr>
+          <td>01</td>
+          <td>sum_even</td>
+          <td>Easy</td>
+          <td class="status-pass">✅ Pass</td>
+          <td>12</td>
+          <td>12</td>
+          <td>2.4s</td>
+        </tr>
+        <tr>
+          <td>02</td>
+          <td>count_vowels</td>
+          <td>Easy</td>
+          <td class="status-pass">✅ Pass</td>
+          <td>3</td>
+          <td>3</td>
+          <td>2.6s</td>
+        </tr>
+        <tr>
+          <td>03</td>
+          <td>reverse_words</td>
+          <td>Easy</td>
+          <td class="status-pass">✅ Pass</td>
+          <td>foo world hello</td>
+          <td>foo world hello</td>
+          <td>1.6s</td>
+        </tr>
+        <tr>
+          <td>04</td>
+          <td>min_max</td>
+          <td>Easy</td>
+          <td class="status-pass">✅ Pass</td>
+          <td>(1, 9)</td>
+          <td>(1, 9)</td>
+          <td>3.1s</td>
+        </tr>
+        <tr>
+          <td>05</td>
+          <td>fizzbuzz</td>
+          <td>Easy</td>
+          <td class="status-pass">✅ Pass</td>
+          <td>['1','2','Fizz','4','Buzz']</td>
+          <td>ตรงกัน</td>
+          <td>3.9s</td>
+        </tr>
+        <tr>
+          <td>06</td>
+          <td>ema_smooth</td>
+          <td>Med</td>
+          <td class="status-pass">✅ Pass</td>
+          <td>[10, 15.0, 22.5]</td>
+          <td>ตรงกัน</td>
+          <td>3.0s</td>
+        </tr>
+        <tr>
+          <td>07</td>
+          <td>fibonacci</td>
+          <td>Med</td>
+          <td class="status-pass">✅ Pass</td>
+          <td>[0,1,1,2,3,5,8]</td>
+          <td>ตรงกัน</td>
+          <td>3.7s</td>
+        </tr>
+        <tr>
+          <td>08</td>
+          <td>char_frequency</td>
+          <td>Med</td>
+          <td class="status-pass">✅ Pass</td>
+          <td>{'a':2,'b':1}</td>
+          <td>ตรงกัน</td>
+          <td>2.6s</td>
+        </tr>
+        <tr style="background:rgba(239,68,68,0.08)">
+          <td>09</td>
+          <td>hysteresis_filter</td>
+          <td>Med</td>
+          <td class="status-fail">❌ Fail</td>
+          <td>['A','A','B','B','B']</td>
+          <td>['B']</td>
+          <td>8.5s</td>
+        </tr>
+        <tr>
+          <td>10</td>
+          <td>bubble_sort</td>
+          <td>Med</td>
+          <td class="status-pass">✅ Pass</td>
+          <td>[1,2,3,5,8]</td>
+          <td>ตรงกัน</td>
+          <td>2.9s</td>
+        </tr>
+        <tr>
+          <td>11</td>
+          <td>state_machine</td>
+          <td>Hard</td>
+          <td class="status-pass">✅ Pass</td>
+          <td>Happy</td>
+          <td>Happy</td>
+          <td>6.8s</td>
+        </tr>
+        <tr>
+          <td>12</td>
+          <td>matrix_transpose</td>
+          <td>Hard</td>
+          <td class="status-pass">✅ Pass</td>
+          <td>[[1,3,5],[2,4,6]]</td>
+          <td>ตรงกัน</td>
+          <td>1.2s</td>
+        </tr>
+        <tr>
+          <td>13</td>
+          <td>adaptive_baseline</td>
+          <td>Hard</td>
+          <td class="status-pass">✅ Pass</td>
+          <td>[100,101.0,102.9]</td>
+          <td>ตรงกัน</td>
+          <td>2.7s</td>
+        </tr>
+        <tr>
+          <td>14</td>
+          <td>binary_search</td>
+          <td>Hard</td>
+          <td class="status-pass">✅ Pass</td>
+          <td>2</td>
+          <td>2</td>
+          <td>6.3s</td>
+        </tr>
+        <tr style="background:rgba(239,68,68,0.08)">
+          <td>15</td>
+          <td>tokenize_commands</td>
+          <td>Hard</td>
+          <td class="status-fail">❌ Fail</td>
+          <td>1 บรรทัด</td>
+          <td>2 บรรทัด (มี print() ซ้ำ)</td>
+          <td>11.9s</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">📊</span> กราฟ Interactive — Pass/Fail แบ่งตามระดับความยาก</div>
+      <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:1rem">กราฟนี้สร้างจากข้อมูลเดียวกับที่
+        evaluate.py สร้างด้วย matplotlib — แต่แสดงแบบ interactive บนเว็บด้วย Chart.js</p>
+      <div class="chart-container"><canvas id="chartPassFail" height="250"></canvas></div>
+      <div
+        style="background:rgba(59,130,246,0.08);border-left:3px solid var(--accent-blue);padding:1rem;border-radius:8px;margin-top:1rem">
+        <strong style="color:var(--accent-blue)">📖 อ่านกราฟ Pass/Fail:</strong>
+        <ul style="color:var(--text-secondary);font-size:0.85rem;padding-left:1.2rem;margin-top:0.5rem;line-height:1.8">
+          <li><strong>แท่งเขียว (Pass)</strong> = จำนวนข้อที่ผ่าน, <strong>แท่งแดง (Fail)</strong> = จำนวนข้อที่ไม่ผ่าน
+          </li>
+          <li><strong>Easy (5 ข้อ)</strong>: มีแท่งสีเขียวสูง 5 ข้อ ไม่มีแท่งแดงเลย (0 Fail) → ผ่าน
+            <strong>100%</strong> แสดงว่าโมเดลจัดการโจทย์พื้นฐานได้สมบูรณ์
+          </li>
+          <li><strong>Medium + Hard</strong>: มีแท่งสีเขียว 4 ข้อ และแท่งสีแดง 1 ข้อเท่ากัน → ผ่าน <strong>80%</strong>
+            ทั้งคู่ แสดงว่าแม้ความยากเพิ่มขึ้น โมเดลก็ยังรักษาอัตราผ่าน 80%</li>
+          <li>กราฟนี้สรุปได้ว่าจุดอ่อนของ OpenCoder-1.5B <strong>ไม่ได้ขึ้นกับระดับความยากของโจทย์โดยตรง</strong>
+            แต่ขึ้นกับประเภทของตรรกะที่ต้องการ context เฉพาะทาง</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">⏱️</span> กราฟ Inference Time ต่อโจทย์</div>
+      <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:1rem">สีเขียว = &lt;5s, สีเหลือง = 5-10s,
+        สีแดง = &gt;10s — เส้นประน้ำเงิน = ค่าเฉลี่ย 4.2s</p>
+      <div class="chart-container"><canvas id="chartInfTime" height="250"></canvas></div>
+      <div
+        style="background:rgba(168,85,247,0.08);border-left:3px solid var(--accent-purple);padding:1rem;border-radius:8px;margin-top:1rem">
+        <strong style="color:var(--accent-purple)">📖 อ่านกราฟ Inference Time:</strong>
+        <ul style="color:var(--text-secondary);font-size:0.85rem;padding-left:1.2rem;margin-top:0.5rem;line-height:1.8">
+          <li><strong>แกน X</strong> = ชื่อ prompt, <strong>แกน Y</strong> = เวลา (วินาที)</li>
+          <li><strong>เส้นประน้ำเงิน</strong> = ค่าเฉลี่ย (Avg: 4.2s) โดยส่วนใหญ่ (ข้อ 1-8 และ 11-13)
+            อยู่ต่ำกว่าเส้นเฉลี่ย ให้เวลาประมาณ 1-4 วินาที</li>
+          <li><strong>ข้อที่เร็วที่สุด</strong> คือ prompt_12 (matrix_transpose) ที่ใช้เวลาเพียง 1.2 วินาที</li>
+          <li><strong>3 ข้อที่โดดเด่นเหนือค่าเฉลี่ย</strong> ได้แก่: prompt_09 (hysteresis_filter ~8.5s), prompt_10
+            (bubble_sort ~7s) และ prompt_15 (tokenize_commands ~11.9s) เพราะเป็นโจทย์ที่โมเดลต้อง generate
+            โค้ดยาวกว่าปกติ</li>
+          <li><strong>ข้อสรุป</strong>: กราฟยืนยันว่าเวลา inference ขึ้นอยู่กับจำนวน tokens ที่โมเดลต้องสร้าง
+            ไม่ใช่ระดับความยากของโจทย์ และเวลาเฉลี่ย 4.2 วินาทีถือว่าเร็วพอสำหรับ GPU ระดับ Laptop</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">🍩</span> สัดส่วน Pass/Fail โดยรวม</div>
+      <div class="chart-container" style="max-width:400px;margin:0 auto"><canvas id="chartDonut" height="300"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">⏱️</span> สรุป Inference Time</div>
+      <table class="data-table">
+        <tr>
+          <th>Metric</th>
+          <th>ค่า</th>
+          <th>อธิบาย</th>
+        </tr>
+        <tr>
+          <td>เร็วสุด</td>
+          <td style="color:var(--accent-green);font-weight:600">1.2 วินาที</td>
+          <td>prompt_12 (matrix_transpose) — โจทย์สั้น คำตอบเพียง 1 บรรทัด ใช้ Pythonic idiom <code>zip(*matrix)</code>
+          </td>
+        </tr>
+        <tr>
+          <td>ช้าสุด</td>
+          <td style="color:var(--accent-red);font-weight:600">11.9 วินาที</td>
+          <td>prompt_15 (tokenize_commands) — โจทย์ยาว + โมเดล generate โค้ดออกมามาก + ใส่ print() ซ้ำ</td>
+        </tr>
+        <tr>
+          <td>เฉลี่ย</td>
+          <td style="color:var(--accent-blue);font-weight:600">~4.2 วินาที</td>
+          <td>โจทย์ Easy-Medium ส่วนใหญ่ใช้เวลา 1-4 วินาที ถือว่าเร็วพอสำหรับการใช้งานแบบ interactive</td>
+        </tr>
+      </table>
+      <div
+        style="background:rgba(6,182,212,0.08);border-left:3px solid var(--accent-cyan);padding:1rem;border-radius:8px;margin-top:1rem">
+        <strong style="color:var(--accent-cyan)">💡 สิ่งที่เรียนรู้จาก Inference Time:</strong>
+        <p style="color:var(--text-secondary);font-size:0.85rem;margin-top:0.3rem">เวลา inference ขึ้นกับความยาวของ
+          prompt และจำนวน tokens ที่โมเดลต้อง generate — ไม่ใช่ระดับความยากของโจทย์ เห็นได้ชัดจากข้อ 12 (Hard)
+          ที่เร็วที่สุด (1.2s) เพราะคำตอบสั้น ขณะที่ข้อ 15 (Hard) ช้าที่สุด (11.9s) เพราะโมเดลพยายาม generate
+          โค้ดที่ยาวออกมามาก</p>
+      </div>
+    </div>
+  </section>
+  <section class="section fade-in" id="sec7">
+    <div class="section-header">
+      <div class="section-number">Section 07</div>
+      <h2 class="section-title">🔍 วิเคราะห์เชิงลึก</h2>
+      <p class="section-desc">เจาะลึก 2 ข้อที่ไม่ผ่าน + ดูโค้ดที่โมเดลสร้างจริง</p>
+    </div>
+
+    <div class="card" style="border-color:rgba(239,68,68,0.3)">
+      <div class="card-title"><span class="icon">❌</span> ข้อ 9: hysteresis_filter — Logic ผิดทั้งหมด</div>
+      <div class="compare-box">
+        <div class="compare-side fail">
+          <div class="compare-label">❌ โค้ดที่โมเดลสร้าง (ผิด)</div>
+          <div class="code-block">
+            <div class="code-body" style="font-size:0.75rem">def hysteresis_filter(values, threshold, hold_count):
+              filtered_values = []
+              current_label = None
+              consecutive_count = 0
+              for value in values:
+              if value == threshold: # ← BUG: เทียบ value กับ threshold
+              ... # แต่ threshold คือตัวเลข (0)
+              else: # ส่วน value คือ string ("A","B")
+              ...
+              # สุดท้ายได้ ['B'] แทนที่จะเป็น ['A','A','B','B','B']</div>
+          </div>
+        </div>
+        <div class="compare-side pass">
+          <div class="compare-label">✅ Logic ที่ถูกต้อง</div>
+          <div class="code-block">
+            <div class="code-body" style="font-size:0.75rem">def hysteresis_filter(values, threshold, hold_count):
+              result = []
+              current = values[0]
+              count = 0
+              for v in values:
+              if v != current:
+              count += 1
+              if count >= hold_count: # ← เปลี่ยนเมื่อนับครบ
+              current = v
+              count = 0
+              result.append(current) # ← ยังใช้ค่าเดิม
+              else:
+              count = 0
+              result.append(current)</div>
+          </div>
+        </div>
+      </div>
+      <div
+        style="background:rgba(239,68,68,0.08);border-left:3px solid var(--accent-red);padding:1rem;border-radius:8px;margin-top:1rem">
+        <strong style="color:var(--accent-red)">🔍 Root Cause Analysis:</strong>
+        <ul style="color:var(--text-secondary);font-size:0.85rem;margin-top:0.5rem;padding-left:1.2rem">
+          <li>โมเดล <strong>สับสนระหว่าง threshold กับ label</strong> — ใช้ threshold (ตัวเลข 0) เปรียบเทียบกับ value
+            (string "A","B")</li>
+          <li>ไม่เข้าใจว่า hysteresis ต้อง <strong>"รอ" นับครบก่อนเปลี่ยนสถานะ</strong></li>
+          <li>เป็น <strong>domain-specific logic</strong> ที่ต้องเข้าใจ context ของ signal processing</li>
+          <li><strong>เกี่ยวกับ METTO:</strong> METTO ใช้ Hysteresis (Consecutive Count = 2 เฟรม) ป้องกันอารมณ์สลับไปมา
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card" style="border-color:rgba(245,158,11,0.3)">
+      <div class="card-title"><span class="icon">⚠️</span> ข้อ 15: tokenize_commands — Logic ถูก แต่ Format ผิด</div>
+      <div class="compare-box">
+        <div class="compare-side fail">
+          <div class="compare-label">⚠️ โค้ดที่โมเดลสร้าง (logic ถูก แต่มี print ซ้ำ)</div>
+          <div class="code-block">
+            <div class="code-body" style="font-size:0.75rem">def tokenize_commands(command_string):
+              command_map = {'w':'forward', 's':'backward',
+              'a':'turn_left', 'd':'turn_right'}
+              return [command_map[c] for c in
+              command_string.split(';') if c]
+
+              # ↓ โมเดลใส่บรรทัดนี้เพิ่มมา!
+              print(tokenize_commands("w;a;w;s;d;"))</div>
+          </div>
+        </div>
+        <div class="compare-side pass">
+          <div class="compare-label">✅ ผลที่ได้ vs ที่คาดหวัง</div>
+          <p style="color:var(--text-secondary);font-size:0.85rem;margin-top:0.5rem">
+            <strong>Expected:</strong> 1 บรรทัด<br>
+            <code>['forward', 'turn_left', 'forward', 'backward', 'turn_right']</code><br><br>
+            <strong>Actual:</strong> 2 บรรทัด (ซ้ำ)<br>
+            <code>['forward', 'turn_left', ...]</code><br>
+            <code>['forward', 'turn_left', ...]</code><br><br>
+            เพราะ evaluate.py ใส่ <code>print()</code> อีกที + โมเดลก็ใส่ <code>print()</code> มาเองด้วย → เลยได้ 2
+            บรรทัด
+          </p>
+        </div>
+      </div>
+      <div
+        style="background:rgba(245,158,11,0.08);border-left:3px solid var(--accent-orange);padding:1rem;border-radius:8px;margin-top:1rem">
+        <strong style="color:var(--accent-orange)">🔍 Insight:</strong>
+        <ul style="color:var(--text-secondary);font-size:0.85rem;margin-top:0.5rem;padding-left:1.2rem">
+          <li>Logic ของโค้ด <strong>ถูกต้อง 100%</strong> — dictionary mapping + list comprehension + ignore empty
+            strings</li>
+          <li>แต่โมเดลมี <strong>"นิสัย" ใส่ print()</strong> ซึ่งเรียนรู้มาจากข้อมูลฝึกสอน (training data มักมี print
+            แสดงผล)</li>
+          <li>ถ้าตัด print() ออก ข้อนี้จะ <strong>ผ่าน</strong> → pass@1 จะเป็น 14/15 = 93.3%</li>
+          <li><strong>เกี่ยวกับ METTO:</strong> เว็บแอป Blockly ของ METTO ก็แปลงบล็อก → สตริงคำสั่ง "w;a;w;" → ส่ง ESP32
+            ผ่าน HTTP</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">🏆</span> ข้อที่น่าประทับใจ — matrix_transpose (Hard แต่เร็วสุด)</div>
+      <div class="code-block">
+        <div class="code-header"><span class="lang">Python</span><span>⏱️ 1.2s — เร็วที่สุดในทุกข้อ</span></div>
+        <div class="code-body">def transpose(matrix):
+          return [list(i) for i in zip(*matrix)]</div>
+      </div>
+      <p style="color:var(--text-secondary);margin-top:0.8rem"><strong
+          style="color:var(--accent-green)">สังเกต:</strong> โมเดลเลือกใช้ <code>zip(*matrix)</code> ซึ่งเป็น Pythonic
+        idiom ระดับสูง — <code>*</code> คือ unpacking operator ที่แตก list ของ lists ออกเป็น arguments แยก แล้ว
+        <code>zip()</code> จับคู่ index เดียวกันรวมกัน ผลคือ transpose ได้ในบรรทัดเดียว
+      </p>
+      <p style="color:var(--text-muted);font-size:0.85rem;margin-top:0.5rem">💡 เวลา inference = 1.2s (เร็วสุด) เพราะ
+        output สั้นมาก — ยืนยันว่าเวลาขึ้นกับ token count ไม่ใช่ความยาก</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">📐</span> Key Findings</div>
+      <table class="data-table">
+        <tr>
+          <th>Finding</th>
+          <th>อธิบาย</th>
+        </tr>
+        <tr>
+          <td style="color:var(--accent-green);font-weight:600">โจทย์ทั่วไปผ่านหมด</td>
+          <td>sum, sort, search, fibonacci — pattern ที่พบบ่อยในข้อมูลฝึกสอน โมเดลจำได้แม่น</td>
+        </tr>
+        <tr>
+          <td style="color:var(--accent-green);font-weight:600">ใช้ Pythonic idiom</td>
+          <td>โมเดลเลือก generator expression, zip+unpacking, enumerate — ไม่เขียนแบบ verbose</td>
+        </tr>
+        <tr>
+          <td style="color:var(--accent-red);font-weight:600">Domain-specific logic ยาก</td>
+          <td>hysteresis ต้องเข้าใจ "consecutive count" ซึ่งเป็น concept เฉพาะทาง — LLM ขนาดเล็กยังไม่เก่ง</td>
+        </tr>
+        <tr>
+          <td style="color:var(--accent-orange);font-weight:600">Output format issues</td>
+          <td>ใส่ print() ซ้ำ — เป็นปัญหาของ training data bias ไม่ใช่ปัญหา logic</td>
+        </tr>
+        <tr>
+          <td style="color:var(--accent-blue);font-weight:600">เวลา ∝ Output length</td>
+          <td>Inference time ขึ้นกับจำนวน tokens ที่สร้าง ไม่ขึ้นกับความยากของโจทย์</td>
+        </tr>
+      </table>
+    </div>
+  </section>
+
+  <section class="section fade-in" id="sec8">
+    <div class="section-header">
+      <div class="section-number">Section 08</div>
+      <h2 class="section-title">🎯 สรุปและข้อเสนอแนะ</h2>
+    </div>
+
+    <div class="card" style="border-color:rgba(16,185,129,0.3)">
+      <div class="card-title"><span class="icon">✅</span> 5.1 สรุปผลการทดสอบ</div>
+      <p style="color:var(--text-secondary)">OpenCoder-1.5B-Instruct ทำผลได้ <strong
+          style="color:var(--accent-green);font-size:1.3rem">86.7% pass@1</strong> (13/15 ข้อ)
+        บนชุดทดสอบที่ออกแบบครอบคลุม 3
+        ระดับความยาก</p>
+      <table class="data-table" style="margin-top:1rem">
+        <tr>
+          <th>ระดับ</th>
+          <th>ผ่าน</th>
+          <th>ไม่ผ่าน</th>
+          <th>อัตราผ่าน</th>
+          <th>วิเคราะห์</th>
+        </tr>
+        <tr>
+          <td style="font-weight:600">Easy (1-5)</td>
+          <td style="color:var(--accent-green)">5</td>
+          <td>0</td>
+          <td style="color:var(--accent-green);font-weight:600">100%</td>
+          <td>โจทย์พื้นฐาน (sum, count, sort) ผ่านทุกข้อ</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600">Medium (6-10)</td>
+          <td style="color:var(--accent-green)">4</td>
+          <td style="color:var(--accent-red)">1</td>
+          <td style="font-weight:600">80%</td>
+          <td>EMA, Fibonacci, Bubble Sort ผ่าน แต่ Hysteresis ไม่ผ่าน</td>
+        </tr>
+        <tr>
+          <td style="font-weight:600">Hard (11-15)</td>
+          <td style="color:var(--accent-green)">4</td>
+          <td style="color:var(--accent-red)">1</td>
+          <td style="font-weight:600">80%</td>
+          <td>State Machine, Binary Search ผ่าน แต่ Tokenize Commands ไม่ผ่าน (format)</td>
+        </tr>
+        <tr style="background:rgba(16,185,129,0.08)">
+          <td style="font-weight:700">รวม</td>
+          <td style="color:var(--accent-green);font-weight:700">13</td>
+          <td style="color:var(--accent-red);font-weight:700">2</td>
+          <td style="color:var(--accent-green);font-weight:700">86.7%</td>
+          <td>—</td>
+        </tr>
+      </table>
+      <div
+        style="background:rgba(16,185,129,0.08);border-left:3px solid var(--accent-green);padding:1rem;border-radius:8px;margin-top:1rem">
+        <p style="color:var(--text-secondary);font-size:0.9rem">แสดงว่าโมเดลขนาดเล็ก 1.5B parameters สามารถ
+          <strong>เข้าใจและสร้างโค้ด Python พื้นฐานถึงปานกลางได้อย่างแม่นยำ</strong> และผ่านส่วนใหญ่ (80%) ของโจทย์ระดับ
+          Medium/Hard — แต่ยังมีจุดอ่อนกับ domain-specific logic ที่ซับซ้อน เช่น hysteresis filter ซึ่งต้องการ context
+          ที่ยากกว่า
+        </p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">🔗</span> 5.2 ความเชื่อมโยงกับระบบ AI ผู้ช่วยสอนใน METTO</div>
+      <p style="color:var(--text-secondary);margin-bottom:1rem">ผลการทดสอบนี้ยืนยันว่า Code LLM
+        มีความสามารถสูงในการเข้าใจโครงสร้างและตรรกะของโค้ด
+        ซึ่งเป็นทักษะพื้นฐานเดียวกับที่ต้องใช้ในการตรวจสอบและวิเคราะห์โค้ด:</p>
+      <table class="data-table">
+        <tr>
+          <th>ประเด็น</th>
+          <th>รายละเอียด</th>
+        </tr>
+        <tr>
+          <td style="color:var(--accent-cyan);font-weight:600">ปัจจุบัน</td>
+          <td>ระบบ METTO ใช้ <strong>Gemini API (Cloud)</strong> ในการวิเคราะห์โค้ดบล็อกของผู้เรียนและให้คำแนะนำแบบ
+            Scaffolding — เพราะ Gemini เป็นโมเดลขนาดใหญ่ที่มีความแม่นยำสูงกว่า</td>
+        </tr>
+        <tr>
+          <td style="color:var(--accent-green);font-weight:600">ศักยภาพ Offline</td>
+          <td>จากผลลัพธ์ OpenCoder 1.5B ที่ได้ 86.7% แสดงให้เห็นว่า ในอนาคตหากต้องการ deploy แบบ offline (ไม่ต้องพึ่ง
+            Cloud) <strong>โมเดลขนาดเล็กก็เป็นทางเลือกที่เป็นไปได้</strong> โดยเฉพาะสำหรับโจทย์ Block Coding ระดับ
+            Sequential และ If/Else ที่มีความซับซ้อนน้อยกว่าชุดทดสอบที่ใช้ในงานนี้</td>
+        </tr>
+        <tr>
+          <td style="color:var(--accent-orange);font-weight:600">ข้อจำกัด</td>
+          <td>Logic เฉพาะทาง (domain-specific) เช่น Hysteresis ยังเป็นจุดอ่อนยังเป็นจุดอ่อน → ถ้า deploy offline ต้อง
+            fine-tune เพิ่มเติมหรือจำกัดขอบเขตโจทย์</td>
+        </tr>
+        <tr>
+          <td style="color:var(--accent-purple);font-weight:600">ข้อได้เปรียบ</td>
+          <td>รันได้บน GPU Laptop (ใช้ VRAM เพียง 3GB) <strong>ไม่ต้องใช้ internet ไม่มีค่า API</strong> →
+            เหมาะกับโรงเรียนที่ internet ไม่เสถียร หรือต้องการระบบ AI ที่ทำงานได้แม้ไม่มี network</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">💡</span> ข้อเสนอแนะสำหรับอนาคต</div>
+      <div class="term-grid">
+        <div class="term-card">
+          <div class="term-en">🔄 Fine-tune ด้วย Block Coding Data</div>
+          <div class="term-th">สร้างชุดข้อมูล Block Coding เฉพาะทาง แล้ว fine-tune OpenCoder → ปรับให้เข้าใจ domain
+            ดีขึ้น</div>
+        </div>
+        <div class="term-card">
+          <div class="term-en">📊 ทดสอบกับ OpenCoder-8B</div>
+          <div class="term-th">ถ้ามี GPU ใหญ่ขึ้น (≥16GB) ลองเวอร์ชัน 8B ที่น่าจะแม่นกว่า</div>
+        </div>
+        <div class="term-card">
+          <div class="term-en">🧪 เพิ่ม Test Cases</div>
+          <div class="term-th">ทดสอบเพิ่มเป็น 50-100 ข้อ เพื่อให้ผลมี statistical significance มากขึ้น</div>
+        </div>
+        <div class="term-card">
+          <div class="term-en">🔧 Post-processing</div>
+          <div class="term-th">สร้าง script ตัด print() อัตโนมัติ → ลดปัญหา format ที่ไม่ตรง</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 9: QUIZ ============ -->
+  <section class="section" id="sec9">
+    <div class="section-header">
+      <div class="section-number">Section 09</div>
+      <h2 class="section-title">📝 ทดสอบความเข้าใจ (150 ข้อ)</h2>
+      <p class="section-desc">คลิกเลือกคำตอบ — ระบบจะเฉลยทันทีพร้อมคำอธิบาย</p>
+    </div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+        <div class="card-title" style="margin:0"><span class="icon">🎯</span> คะแนน: <span id="quizScore">0</span>/<span
+            id="quizTotal">150</span>
+        </div>
+        <button onclick="resetQuiz()"
+          style="background:var(--accent-blue);color:#fff;border:none;padding:0.5rem 1rem;border-radius:8px;cursor:pointer;font-size:0.85rem">🔄
+          เริ่มใหม่</button>
+      </div>
+      <div id="quizContainer"></div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <p>📘 OpenCoder-1.5B Tutorial — สื่อการเรียนรู้สำหรับ MDT310 AI Week 10</p>
+    <p style="margin-top:0.5rem">Based on: Huang et al. (2025) "OpenCoder: The Open Cookbook for Top-Tier Code LLMs" —
+      ACL 2025</p>
+  </footer>
+
+  <button class="toc-toggle" onclick="scrollToTop()" title="Back to top">↑</button>
+
+  <script>
+    // Glossary data
+    const glossary = [
+      { en: "LLM (Large Language Model)", th: "โมเดลภาษาขนาดใหญ่", desc: "AI ที่เรียนรู้จากข้อความมหาศาล สามารถสร้างข้อความ/โค้ดได้ เช่น GPT-4, Gemini, OpenCoder" },
+      { en: "Code LLM", th: "LLM เฉพาะทางโค้ด", desc: "LLM ที่ถูก train เน้นข้อมูลโค้ดเป็นพิเศษ ทำให้เขียน/เข้าใจโค้ดได้ดีกว่า LLM ทั่วไป" },
+      { en: "Parameters", th: "พารามิเตอร์/ตัวแปรของโมเดล", desc: "'น้ำหนัก' ที่โมเดลเรียนรู้ระหว่าง training ยิ่งมาก ยิ่งจำ pattern ได้เยอะ 1.5B = 1,500 ล้านตัว" },
+      { en: "Inference", th: "การรันโมเดลเพื่อสร้างผลลัพธ์", desc: "การส่ง input เข้าโมเดลที่ train แล้ว เพื่อให้มัน 'ทำนาย' คำตอบ ไม่ได้ train ใหม่" },
+      { en: "Pre-training", th: "การฝึกรอบแรก", desc: "ฝึกโมเดลด้วยข้อมูลมหาศาล (RefineCode 960B tokens) เพื่อให้เข้าใจภาษา/โค้ดทั่วไป" },
+      { en: "SFT (Supervised Fine-Tuning)", th: "การปรับจูนแบบมีผู้สอน", desc: "ฝึกต่อด้วยคู่ คำถาม-คำตอบ 4.5M ตัวอย่าง เพื่อให้โมเดลตอบตาม instruction ได้" },
+      { en: "Tokenizer / Token", th: "ตัวแบ่งข้อความ / หน่วยข้อความ", desc: "Token = หน่วยเล็กสุดที่โมเดลอ่าน เช่น 'hello' = 1 token, 'function' = 1 token, คำยาว/หายากอาจถูกแบ่งเป็นหลาย token" },
+      { en: "FP16 (Half Precision)", th: "ตัวเลขทศนิยม 16 บิต", desc: "ใช้ตัวเลข 16 บิตแทน 32 บิต ประหยัด VRAM ครึ่งหนึ่ง (3GB แทน 6GB) โดยคุณภาพแทบไม่ต่าง" },
+      { en: "VRAM", th: "หน่วยความจำบน GPU", desc: "Video RAM — พื้นที่เก็บข้อมูลบนการ์ดจอ RTX 4050 มี 6.4GB โมเดล 1.5B FP16 ใช้ ~3GB" },
+      { en: "pass@1", th: "อัตราถูกต้องในครั้งแรก", desc: "metric มาตรฐาน: ส่ง prompt 1 ครั้ง ถ้าโค้ดรันผ่าน test case = 1 ผ่าน ได้ 13/15 = 86.7%" },
+      { en: "HuggingFace", th: "แพลตฟอร์มแชร์โมเดล AI", desc: "เว็บไซต์ที่เป็น 'GitHub ของ AI' — ใครก็สามารถอัปโหลด/ดาวน์โหลดโมเดลได้ฟรี" },
+      { en: "temperature", th: "ความสุ่มของ output", desc: "ค่า 0 = greedy (เลือกคำที่น่าจะถูกสุด), ค่า 1 = สุ่มมาก ใช้ 0.2 = เกือบ deterministic" },
+      { en: "max_new_tokens", th: "จำนวน token สูงสุดที่สร้าง", desc: "จำกัดให้โมเดลสร้างได้ไม่เกิน 400 tokens ต่อ prompt กันไม่ให้ generate ไม่หยุด" },
+      { en: "Transformer", th: "สถาปัตยกรรมของ LLM", desc: "โครงสร้าง neural network ที่ใช้ Self-Attention ดู token ทุกตัวพร้อมกัน เป็นพื้นฐานของ LLM ทั้งหมด" },
+      { en: "Attention Heads", th: "หัว attention หลายตัว", desc: "เหมือน 'สายตา' หลายคู่ที่มอง input พร้อมกัน แต่ละหัวจับ pattern ต่างกัน 1.5B มี 14 หัว" },
+      { en: "SwiGLU", th: "Activation Function", desc: "ฟังก์ชันที่ตัดสินว่า neuron จะ 'เปิด' หรือ 'ปิด' SwiGLU ดีกว่า ReLU สำหรับ LLM ยุคใหม่" },
+      { en: "RefineCode", th: "ชุดข้อมูลฝึกสอน", desc: "ชุดข้อมูลที่ OpenCoder สร้างขึ้น ขนาด 960 พันล้าน tokens จาก 607 ภาษาโปรแกรม" },
+      { en: "Ablation Study", th: "การทดลองตัดทิ้ง", desc: "ทดลองเอาองค์ประกอบออกทีละตัว เพื่อดูว่าแต่ละส่วนช่วยเพิ่ม performance เท่าไร" },
+      { en: "Scaffolding", th: "การช่วยเหลือแบบค่อยๆ ลด", desc: "เทคนิคสอนที่ให้คำแนะนำทีละนิด ไม่เฉลยคำตอบ ให้ผู้เรียนคิดเอง" },
+      { en: "EMA (Exponential Moving Average)", th: "ค่าเฉลี่ยเคลื่อนที่แบบ Exponential", desc: "เทคนิคกรองสัญญาณ: smoothed = α×new + (1-α)×old ใช้ใน METTO กรอง noise จาก keypoints" },
+      { en: "Hysteresis Filter", th: "ตัวกรองแบบหน่วง", desc: "ต้องเห็นค่าใหม่ติดต่อกัน N ครั้งก่อนจึงยอมเปลี่ยนสถานะ ป้องกันการกระพริบไปมา" }
+    ];
+    const grid = document.getElementById('glossaryGrid');
+    glossary.forEach(g => {
+      grid.innerHTML += `<div class="term-card"><div class="term-en">${g.en}</div><div class="term-th">${g.th}</div><div class="term-desc">${g.desc}</div></div>`;
+    });
+  </script>
+  <script src="app.js"></script>
+  <script src="quiz.js"></script>
+  <script src="quiz2.js"></script>
+  <script src="quiz3.js"></script>
+</body>
+
+</html>
